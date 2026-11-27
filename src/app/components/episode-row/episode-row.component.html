@@ -1,5 +1,4 @@
-<div class="pod-row" [class.active]="active()" [class.completed]="completed()"
-  (click)="select()" tabindex="0" (keydown.enter)="select()">
+<div class="pod-row" [class.active]="active()" [class.completed]="completed()">
   @if (episode().artworkUrl) {
     <img class="pod-artwork" [src]="episode().artworkUrl" [alt]="episode().title" loading="lazy" />
   } @else {

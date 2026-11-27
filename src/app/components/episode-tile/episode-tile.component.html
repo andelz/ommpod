@@ -1,0 +1,44 @@
+<div class="tile-art">
+  @if (artworkUrl()) {
+    <img [src]="artworkUrl()" alt="" loading="lazy" />
+  } @else {
+    <div class="tile-art-placeholder"></div>
+  }
+
+  @if (!completed() && progressRatio() > 0) {
+    <div class="listen-bar">
+      <div class="listen-fill" [style.width.%]="progressRatio() * 100"></div>
+    </div>
+  }
+
+  <button class="play-btn icon" (click)="onPlay($event)" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
+    <lucide-icon [img]="playing() ? icons.pause : icons.play" [size]="16"></lucide-icon>
+  </button>
+</div>
+
+<div class="tile-body">
+  <span class="tile-title">
+    @if (completed()) {
+      <span class="done-mark dim">[&#10003;]&nbsp;</span>
+    }
+    {{ episode().title }}
+  </span>
+  <button class="podcast-link icon dim" (click)="onPodcastClick($event)">{{ episode().podcastTitle }}</button>
+  <div class="tile-meta dim">
+    <span class="tile-meta-text">
+      {{ episode().pubDate | date: 'yyyy-MM-dd' }}
+      @if (episode().duration) { &middot; {{ episode().duration | duration }} }
+    </span>
+    @if (downloadProgress() !== undefined) {
+      <span class="dl-pct">{{ downloadProgress() }}%</span>
+    } @else if (downloaded()) {
+      <button class="action-btn icon" (click)="onRemoveDownload($event)" aria-label="Remove download">
+        <lucide-icon [img]="icons.remove" [size]="14"></lucide-icon>
+      </button>
+    } @else {
+      <button class="action-btn icon" (click)="onDownload($event)" aria-label="Download">
+        <lucide-icon [img]="icons.download" [size]="14"></lucide-icon>
+      </button>
+    }
+  </div>
+</div>

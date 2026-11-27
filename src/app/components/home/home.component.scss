@@ -27,15 +27,6 @@ main {
   text-align: center;
 }
 
-.search-btn {
-  margin-top: var(--pod-gap);
-  font-size: var(--pod-font-size-s);
-
-  &:hover {
-    color: var(--omm-text);
-  }
-}
-
 .status {
   padding: var(--pod-row-pad-v) var(--pod-row-pad-h);
   display: flex;
@@ -43,15 +34,31 @@ main {
   gap: 4px;
 }
 
-.ep-list {
+omm-list {
+  display: block;
   flex: 1;
   overflow-y: auto;
+  // The tile is the highlight's whole box; round it to match the card art.
+  --omm-list-highlight-corner: var(--omm-corner);
+}
+
+// omm-list projects the tiles into its own scroll container, so the grid has
+// to be laid out on that element. The list's highlight is absolutely
+// positioned inside it and takes no grid cell.
+.tile-grid ::ng-deep .container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  gap: var(--pod-gap);
+  padding: var(--pod-gap);
+}
+
+@media (max-width: 480px) {
+  .tile-grid ::ng-deep .container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .dim {
   color: var(--omm-text-muted);
-}
-
-.hint {
-  font-size: var(--pod-font-size-xs);
 }

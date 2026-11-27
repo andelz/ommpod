@@ -9,7 +9,7 @@ export interface FeedEntry {
   podcastArtworkUrl: string;
 }
 
-const MAX_FEED_ENTRIES = 30;
+const MAX_FEED_ENTRIES = 12;
 const MEMORY_CACHE_TTL = 10 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
@@ -46,7 +46,7 @@ export class FeedService {
     try {
       const record = await this.persistence.getFeedCache('home');
       if (record && record.subsKey === subsKey) {
-        cachedEntries = this.deserializeEntries(record.entries);
+        cachedEntries = this.deserializeEntries(record.entries).slice(0, MAX_FEED_ENTRIES);
         cachedAt = record.cachedAt;
         this.entries.set(cachedEntries);
       }

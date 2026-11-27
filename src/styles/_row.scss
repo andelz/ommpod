@@ -40,12 +40,8 @@
   cursor: pointer;
   gap: var(--pod-gap);
   min-height: var(--pod-row-min-h);
+  width: 100%;
 
-  &:hover,
-  &:focus {
-    background: var(--omm-active-background);
-    outline: none;
-  }
 
   // Marks the row as the one currently loaded in the player.
   &.active {

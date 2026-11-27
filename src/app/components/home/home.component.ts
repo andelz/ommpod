@@ -1,19 +1,19 @@
-import { Component, ChangeDetectionStrategy, effect, inject, computed, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, effect, inject, computed, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ToastService } from 'omm-ui';
+import { List, ListItem, ToastService } from 'omm-ui';
 import { FeedService, FeedEntry } from '../../services/feed.service';
 import { LibraryService } from '../../services/library.service';
 import { PlayerService } from '../../services/player.service';
 import { PersistenceService } from '../../services/persistence.service';
 import { DownloadService } from '../../services/download.service';
 import { Episode } from '../../models/podcast.model';
-import { EpisodeRowComponent } from '../episode-row/episode-row.component';
+import { EpisodeTileComponent } from '../episode-tile/episode-tile.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [TranslateModule, EpisodeRowComponent],
+  imports: [TranslateModule, List, ListItem, EpisodeTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
@@ -39,6 +39,8 @@ export class HomeComponent {
   downloadedUrls = signal<Set<string>>(new Set());
   private progressCache: Record<string, number> = {};
 
+  private list = viewChild(List<Episode>);
+
   constructor() {
     // FeedService keeps the error as shared state, and swallows it entirely
     // when it still has cached entries to show. Surface it as a toast when
@@ -60,6 +62,43 @@ export class HomeComponent {
     ]);
     this.progressCache = progress;
     this.downloadedUrls.set(new Set(urls));
+  }
+
+  /**
+   * omm-list's key manager is one-dimensional (up/down step one item). In the
+   * tile grid, left/right step one tile and up/down step one row. Runs on the
+   * tile, before the event bubbles to the list's own handler.
+   */
+  onGridKey(event: KeyboardEvent): void {
+    const list = this.list();
+    if (!list) return;
+    const items = list.items();
+    const index = list.activeIndex();
+    let target: number;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+        target = index - 1;
+        break;
+      case 'ArrowRight':
+        target = index + 1;
+        break;
+      case 'ArrowUp':
+      case 'ArrowDown': {
+        const firstTop = items[0]?.el.offsetTop;
+        const columns = Math.max(1, items.filter(i => i.el.offsetTop === firstTop).length);
+        target = index + (event.key === 'ArrowDown' ? columns : -columns);
+        break;
+      }
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (target >= 0 && target < items.length) {
+      list.keyManager.setActiveItem(target);
+    }
   }
 
   select(ep: Episode): void {
@@ -111,9 +150,5 @@ export class HomeComponent {
     }
     const saved = this.progressCache[ep.id] ?? 0;
     return saved > 0 ? Math.min(saved / ep.duration, 1) : 0;
-  }
-
-  goToSearch(): void {
-    this.router.navigate(['/search']);
   }
 }

@@ -27,7 +27,6 @@ export class EpisodeRowComponent {
   downloaded = input(false);
   downloadProgress = input<number | undefined>(undefined);
 
-  selected = output<Episode>();
   podcastClicked = output<Episode>();
   playClicked = output<Episode>();
   downloadClicked = output<Episode>();
@@ -42,10 +41,6 @@ export class EpisodeRowComponent {
   active = computed(() => this.player.episode()?.id === this.episode().id);
   playing = computed(() => this.active() && this.player.isPlaying());
   completed = computed(() => this.library.isCompleted(this.episode().id));
-
-  select(): void {
-    this.selected.emit(this.episode());
-  }
 
   onPlay(event: Event): void {
     event.stopPropagation();

@@ -26,21 +26,22 @@
   } @else if (error()) {
     <div class="status error">! {{ error() }}</div>
   } @else {
-    <div class="ep-list">
+    <omm-list (itemActivate)="selectEpisode($event)">
       @for (ep of episodes(); track ep.id) {
         <app-episode-row
+          [ommListItem]="ep"
+          [selectable]="false"
           [episode]="ep"
           [progressRatio]="listenProgressRatio(ep)"
           [downloaded]="isDownloaded(ep)"
           [downloadProgress]="downloadProgress(ep)"
-          (selected)="selectEpisode($event)"
           (playClicked)="playEpisode($event)"
           (downloadClicked)="downloadEpisode($event)"
           (removeDownloadClicked)="removeDownload($event)" />
       }
-      @if (episodes().length === 0) {
-        <div class="status dim">{{ 'episode-list.empty' | translate }}</div>
-      }
-    </div>
+    </omm-list>
+    @if (episodes().length === 0) {
+      <div class="status dim">{{ 'episode-list.empty' | translate }}</div>
+    }
   }
 </div>

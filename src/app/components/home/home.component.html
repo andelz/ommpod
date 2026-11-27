@@ -6,7 +6,6 @@
     <div class="welcome">
       <span>{{ 'home.welcome.title' | translate }}</span>
       <span class="dim">{{ 'home.welcome.subtitle' | translate }}</span>
-      <button class="search-btn primary" (click)="goToSearch()">{{ 'home.subscribe' | translate }}</button>
     </div>
   }
 
@@ -19,26 +18,27 @@
       <div class="status refresh-hint"><span class="dim">{{ 'home.refreshing' | translate }}</span></div>
     }
 
-    <div class="ep-list">
+    <omm-list class="tile-grid" (itemActivate)="select($event)">
       @for (entry of entries(); track entry.episode.id) {
-        <app-episode-row
+        <app-episode-tile
+          [ommListItem]="entry.episode"
+          [selectable]="false"
           [episode]="entry.episode"
           [progressRatio]="listenProgressRatio(entry.episode)"
-          [showPodcastTitle]="true"
+          [fallbackArtworkUrl]="entry.podcastArtworkUrl"
           [downloaded]="isDownloaded(entry.episode)"
           [downloadProgress]="downloadProgress(entry.episode)"
-          (selected)="select($event)"
           (playClicked)="play($event)"
           (podcastClicked)="openPodcast($event)"
           (downloadClicked)="downloadEpisode($event)"
-          (removeDownloadClicked)="removeDownload($event)" />
+          (removeDownloadClicked)="removeDownload($event)"
+          (keydown)="onGridKey($event)" />
       }
-    </div>
+    </omm-list>
 
     @if (!loading() && entries().length === 0 && !error()) {
       <div class="status">
         <span class="dim">{{ 'home.empty.message' | translate }}</span>
-        <span class="dim hint">{{ 'home.empty.hint' | translate }}</span>
       </div>
     }
   }

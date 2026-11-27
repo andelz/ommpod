@@ -4,6 +4,7 @@ import {
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { List, ListItem } from 'omm-ui';
 import { Podcast, Episode } from '../../models/podcast.model';
 import { PodcastSearchService } from '../../services/podcast-search.service';
 import { PlayerService } from '../../services/player.service';
@@ -15,7 +16,7 @@ import { EpisodeRowComponent } from '../episode-row/episode-row.component';
 @Component({
   selector: 'app-episode-list',
   standalone: true,
-  imports: [TranslateModule, EpisodeRowComponent],
+  imports: [TranslateModule, List, ListItem, EpisodeRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './episode-list.component.html',
   styleUrl: './episode-list.component.scss',
