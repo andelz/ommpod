@@ -1,0 +1,14 @@
+# Netlify continuous deployment.
+# Production deploys run on every push to the production branch (master),
+# configured once in the Netlify UI when the GitHub repo is linked.
+#
+# SPA fallback lives in public/_redirects (copied into the build output).
+# No custom cache headers: Netlify's default (max-age=0, must-revalidate + ETag)
+# is what sw.js / ngsw.json need, and hashed bundles still revalidate cheaply.
+
+[build]
+  command = "npm run build"
+  publish = "dist/pod/browser"
+
+[build.environment]
+  NODE_VERSION = "24"
