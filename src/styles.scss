@@ -142,6 +142,12 @@ a {
    library agree on where "phone" starts. */
 @media (max-width: 599.98px) {
   :root {
+    /* Phones are read closer and with less room to lean in, and the
+       monospace face runs small, so the two sizes most text uses are
+       bumped (12/14px -> 13/15px). Larger sizes are left as they are. */
+    --pod-font-size-xs: 0.8125rem;
+    --pod-font-size-s: 0.9375rem;
+
     --pod-gap: 12px;
     --pod-gap-lg: 20px;
 
