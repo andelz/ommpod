@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Select, SelectOption, ThemeToggle, ThemeToggleLabels } from 'omm-ui';
 import { map } from 'rxjs';
+import { ImportResult, OpmlService } from '../../services/opml.service';
 import { StorageService, StorageUsage } from '../../services/storage.service';
 import { UpdateService } from '../../services/update.service';
 
@@ -20,9 +21,14 @@ const THEME_KEYS = ['settings.theme.light', 'settings.theme.dark', 'settings.the
 export class SettingsComponent {
   private translate = inject(TranslateService);
   private storage = inject(StorageService);
+  private opml = inject(OpmlService);
   updateService = inject(UpdateService);
 
   storageUsage = signal<StorageUsage | null>(null);
+
+  importProgress = signal<{ done: number; total: number } | null>(null);
+  importResult = signal<ImportResult | null>(null);
+  importError = signal(false);
 
   /** `null` while the initial check is in flight, so the UI can stay quiet. */
   persisted = this.storage.persisted;
@@ -67,6 +73,29 @@ export class SettingsComponent {
   async requestPersistence(): Promise<void> {
     await this.storage.claimPersistence();
     await this.refreshStorage();
+  }
+
+  exportOpml(): void {
+    this.opml.downloadOpml();
+  }
+
+  async importOpml(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = ''; // let the same file be picked again
+    if (!file) return;
+    this.importResult.set(null);
+    this.importError.set(false);
+    try {
+      const xml = await file.text();
+      this.importProgress.set({ done: 0, total: 0 });
+      this.importResult.set(
+        await this.opml.importOpml(xml, (done, total) => this.importProgress.set({ done, total })),
+      );
+    } catch {
+      this.importError.set(true);
+    } finally {
+      this.importProgress.set(null);
+    }
   }
 
   formatBytes(bytes: number): string {

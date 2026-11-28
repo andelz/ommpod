@@ -29,6 +29,33 @@
   </section>
 
   <section class="settings-section">
+    <h3 class="section-title">{{ 'settings.opml.label' | translate }}</h3>
+    <p class="storage-detail">{{ 'settings.opml.hint' | translate }}</p>
+    <div class="button-row">
+      <button class="settings-btn primary" (click)="exportOpml()" [disabled]="!!importProgress()">
+        {{ 'settings.opml.export' | translate }}
+      </button>
+      <button class="settings-btn primary" (click)="fileInput.click()" [disabled]="!!importProgress()">
+        {{ 'settings.opml.import' | translate }}
+      </button>
+      <input #fileInput type="file" accept=".opml,.xml,text/x-opml,application/xml,text/xml" hidden
+             (change)="importOpml(fileInput)" />
+    </div>
+    @if (importProgress(); as p) {
+      <p class="storage-detail" aria-live="polite">{{ 'settings.opml.importing' | translate: p }}</p>
+    }
+    @if (importResult(); as r) {
+      <p class="storage-detail" aria-live="polite">{{ 'settings.opml.result' | translate: r }}</p>
+      @if (r.failed.length) {
+        <p class="storage-detail">{{ 'settings.opml.failed' | translate: { titles: r.failed.join(', ') } }}</p>
+      }
+    }
+    @if (importError()) {
+      <p class="storage-detail" role="alert">{{ 'settings.opml.invalid' | translate }}</p>
+    }
+  </section>
+
+  <section class="settings-section">
     <h3 class="section-title">{{ 'settings.storage.label' | translate }}</h3>
 
     @if (storageUsage(); as usage) {

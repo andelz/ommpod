@@ -85,7 +85,7 @@ function parseDuration(s: string): number {
   return Number(s) || 0;
 }
 
-async function fetchRssFeed(feedUrl: string): Promise<string> {
+export async function fetchRssFeed(feedUrl: string): Promise<string> {
   // 1. Try direct fetch (works if the feed has CORS headers)
   try {
     const res = await fetch(feedUrl, { signal: AbortSignal.timeout(8000) });

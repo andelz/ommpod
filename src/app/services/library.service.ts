@@ -28,7 +28,7 @@ export class LibraryService {
 
   async subscribe(podcast: Podcast): Promise<void> {
     const current = this.subscriptions();
-    if (current.some(p => p.id === podcast.id)) return;
+    if (current.some(p => p.id === podcast.id) || this.isSubscribedToFeed(podcast.feedUrl)) return;
     this.subscriptions.set([...current, podcast]);
     await this.persistence.putSubscription(podcast);
     // A first subscription is the earliest point the user has data worth keeping,
@@ -43,6 +43,12 @@ export class LibraryService {
 
   isSubscribed(podcastId: string): boolean {
     return this.subscriptions().some(p => p.id === podcastId);
+  }
+
+  /** The same show can arrive with different ids (iTunes vs. OPML import), but one feed. */
+  isSubscribedToFeed(feedUrl: string): boolean {
+    const key = feedKey(feedUrl);
+    return this.subscriptions().some(p => feedKey(p.feedUrl) === key);
   }
 
   async saveProgress(episodeId: string, time: number): Promise<void> {
@@ -64,4 +70,9 @@ export class LibraryService {
   isCompleted(episodeId: string): boolean {
     return this.completedEpisodes().has(episodeId);
   }
+}
+
+/** Feed URLs drift between http/https and trailing slashes across directories. */
+export function feedKey(url: string): string {
+  return url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
 }

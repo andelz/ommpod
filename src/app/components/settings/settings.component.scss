@@ -53,3 +53,10 @@
   color: var(--omm-text-muted);
   margin: 0 0 var(--pod-gap);
 }
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pod-gap);
+  margin-bottom: var(--pod-gap);
+}
