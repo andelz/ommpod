@@ -6,6 +6,7 @@ import { FolderDownIcon, Grid2x2Icon, LucideAngularModule, SearchIcon, SettingsI
 import { EnvironmentService, ThemeService, Tooltip } from 'omm-ui';
 import { filter, map, startWith } from 'rxjs';
 import { PlayerBarComponent } from './components/player-bar/player-bar.component';
+import { InstallService } from './services/install.service';
 import { UpdateService } from './services/update.service';
 @Component({
   selector: 'app-root',
@@ -31,6 +32,7 @@ export class App {
   ];
 
   updateService = inject(UpdateService);
+  installService = inject(InstallService);
 
   isNowPlaying = toSignal(
     this.router.events.pipe(

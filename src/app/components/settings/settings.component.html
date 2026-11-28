@@ -7,12 +7,24 @@
       <p class="update-info">{{ 'home.update.message' | translate }}</p>
       <button class="settings-btn primary" (click)="updateService.reload()">{{ 'home.update.reload' | translate }}</button>
     } @else {
-      <p class="update-info">{{ 'settings.update.up-to-date' | translate }}</p>
-      <button class="settings-btn primary" (click)="updateService.checkForUpdate()" [disabled]="updateService.checking()">
+      <p class="update-info">
+        {{ (updateService.checkFailed() ? 'settings.update.failed' : 'settings.update.up-to-date') | translate }}
+      </p>
+      <button class="settings-btn primary" (click)="updateService.checkNow()" [disabled]="updateService.checking()">
         {{ (updateService.checking() ? 'settings.update.checking' : 'settings.update.check') | translate }}
       </button>
     }
   </section>
+
+  @if (installService.canInstall()) {
+    <section class="settings-section">
+      <h3 class="section-title">{{ 'install.label' | translate }}</h3>
+      <p class="update-info">{{ 'install.message' | translate }}</p>
+      <button class="settings-btn primary" (click)="installService.install()" [disabled]="installService.installing()">
+        {{ 'install.action' | translate }}
+      </button>
+    </section>
+  }
 
   <section class="settings-section">
     <h3 class="section-title">{{ 'settings.theme.label' | translate }}</h3>

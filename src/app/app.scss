@@ -16,8 +16,10 @@
 
 
   grid-template-columns: 1fr;
-  grid-template-rows: auto 1fr auto;
+  // The banner row collapses to nothing when no banner is shown.
+  grid-template-rows: auto auto 1fr auto auto;
   grid-template-areas:
+    'banner'
     'header'
     'main'
     'player'
@@ -27,6 +29,9 @@
   height: 100%;
   overflow: hidden;
 
+  .banners {
+    grid-area: banner;
+  }
   header {
     grid-area: header;
     display: flex;
@@ -52,6 +57,24 @@ nav {
   justify-content: center;
   background-color: var(--omm-pane-surface);
   border-top: 1px solid var(--omm-outline-muted);
+}
+
+/* Shared by the update and install banners. The update banner previously
+   had no styles at all (.update-banner was never defined). */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--omm-spacing-s);
+  padding: var(--omm-spacing-s) var(--omm-spacing);
+  background: var(--pod-surface-emphasize);
+  border-bottom: 1px solid var(--pod-surface-emphasize-outline);
+  font-size: var(--pod-font-size-s);
+}
+
+.banner-text {
+  flex: 1;
+  min-width: 12ch;
 }
 
 .brand {

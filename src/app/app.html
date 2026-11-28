@@ -1,10 +1,20 @@
 
-  @if (updateService.updateAvailable()) {
-    <div class="update-banner" role="alert">
-      <span>{{ 'home.update.message' | translate }}</span>
-      <button class="update-btn primary" (click)="updateService.reload()">{{ 'home.update.reload' | translate }}</button>
-    </div>
-  }
+  <div class="banners">
+    @if (updateService.showPrompt()) {
+      <div class="banner" role="alert">
+        <span class="banner-text">{{ 'home.update.message' | translate }}</span>
+        <button class="primary" (click)="updateService.reload()">{{ 'home.update.reload' | translate }}</button>
+      </div>
+    } @else if (installService.canInstall() && !installService.bannerDismissed()) {
+      <div class="banner" role="region" [attr.aria-label]="'install.label' | translate">
+        <span class="banner-text">{{ 'install.message' | translate }}</span>
+        <button class="primary" (click)="installService.install()" [disabled]="installService.installing()">
+          {{ 'install.action' | translate }}
+        </button>
+        <button (click)="installService.dismissBanner()">{{ 'install.dismiss' | translate }}</button>
+      </div>
+    }
+  </div>
 
   @if (!isNowPlaying()) {
 

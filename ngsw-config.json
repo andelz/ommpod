@@ -13,6 +13,7 @@
           "/index.html",
           "/manifest.webmanifest",
           "/icons/**",
+          "/fonts/*.woff2",
           "/i18n/*.json",
           "/*.css",
           "/*.js",

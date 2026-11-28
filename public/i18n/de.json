@@ -23,6 +23,10 @@
 	"home.update.reload": "Neu laden",
 	"home.welcome.subtitle": "Abonniere Podcasts, um hier neue Folgen zu sehen.",
 	"home.welcome.title": "Willkommen",
+	"install.action": "Installieren",
+	"install.dismiss": "Nicht jetzt",
+	"install.label": "App installieren",
+	"install.message": "Installiere POD, um es in einem eigenen Fenster vom Startbildschirm zu öffnen.",
 	"library.empty.hint": "Suche nach Podcasts und abonniere sie.",
 	"library.empty.message": "Deine Bibliothek ist leer.",
 	"library.episodes": "{{count}} Folgen",
@@ -75,6 +79,7 @@
 	"settings.theme.system": "System",
 	"settings.update.check": "Nach Updates suchen",
 	"settings.update.checking": "Prüfe…",
+	"settings.update.failed": "Suche nach Updates fehlgeschlagen. Bist du offline?",
 	"settings.update.label": "App-Update",
 	"settings.update.up-to-date": "Du verwendest die neueste Version."
 }

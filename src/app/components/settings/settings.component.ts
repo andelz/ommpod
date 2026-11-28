@@ -6,6 +6,7 @@ import { Select, SelectOption, ThemeToggle, ThemeToggleLabels } from 'omm-ui';
 import { map } from 'rxjs';
 import { ImportResult, OpmlService } from '../../services/opml.service';
 import { StorageService, StorageUsage } from '../../services/storage.service';
+import { InstallService } from '../../services/install.service';
 import { UpdateService } from '../../services/update.service';
 
 const THEME_KEYS = ['settings.theme.light', 'settings.theme.dark', 'settings.theme.system'];
@@ -23,6 +24,7 @@ export class SettingsComponent {
   private storage = inject(StorageService);
   private opml = inject(OpmlService);
   updateService = inject(UpdateService);
+  installService = inject(InstallService);
 
   storageUsage = signal<StorageUsage | null>(null);
 

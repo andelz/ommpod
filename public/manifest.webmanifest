@@ -1,7 +1,7 @@
 {
-  "name": "POD - Terminal Podcast Player",
+  "name": "POD - Podcast Player",
   "short_name": "POD",
-  "description": "A minimalist terminal-style podcast player",
+  "description": "A minimalist podcast player",
   "id": "./",
   "display": "standalone",
   "display_override": [

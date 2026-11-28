@@ -23,6 +23,10 @@
 	"home.update.reload": "Reload",
 	"home.welcome.subtitle": "Subscribe to podcasts to see new episodes here.",
 	"home.welcome.title": "Welcome",
+	"install.action": "Install",
+	"install.dismiss": "Not now",
+	"install.label": "Install app",
+	"install.message": "Install POD to open it in its own window from your home screen.",
 	"library.empty.hint": "Search for podcasts and subscribe to them.",
 	"library.empty.message": "Your library is empty.",
 	"library.episodes": "{{count}} episodes",
@@ -75,6 +79,7 @@
 	"settings.theme.system": "System",
 	"settings.update.check": "Check for updates",
 	"settings.update.checking": "Checking…",
+	"settings.update.failed": "Couldn’t check for updates. Are you offline?",
 	"settings.update.label": "App Update",
 	"settings.update.up-to-date": "You're running the latest version."
 }
