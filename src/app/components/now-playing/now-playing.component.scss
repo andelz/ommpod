@@ -73,6 +73,12 @@
   gap: 2px;
 }
 
+/* The times row below already shows the reading, so the slider drops its
+   own and its padding to line up with it. */
+app-wake-slider {
+  padding: 0;
+}
+
 .np-times {
   display: flex;
   justify-content: space-between;

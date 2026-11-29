@@ -1,194 +1,107 @@
+/* ══ Wake slider ══════════════════════════════════════════
+   lab/WakeSlider.tsx. Thin bars, the reading beside them. The bars
+   are data marks, so they take the ink strengths: ink when lit,
+   faint after the value. Heights are written by the component */
+
 /*
- * Geometry is driven by --ws-ratio (0..1), set on the host. Everything else
- * is a custom property a consumer can override:
+ * Adapted from Bencho's Wake slider (MIT, https://bencho.dev/licence).
+ * Bencho's tokens are mapped onto this project's own:
+ *   --fill-on   (ink)    → --omm-text
+ *   --fill-slab (ground) → --omm-surface
+ * and the focus ring uses --omm-accent instead of a fixed blue.
  *
- *   --ws-hit            size of the grab area across the track
- *   --ws-thickness      idle track thickness
- *   --ws-thickness-active  track thickness while hovered / dragged
- *   --ws-thumb          thumb diameter (idle); grows while dragging
- *   --ws-track-color / --ws-fill-color / --ws-wake-color / --ws-thumb-color
- *   --ws-tip-bg / --ws-tip-color
+ * The host is the .wks root. --wks-rest (bar height at rest) and
+ * --wks-ratio (value as 0..1) are set by the component.
  */
 :host {
-  --ws-hit: 28px;
-  --ws-thickness: 4px;
-  --ws-thickness-active: 10px;
-  --ws-thumb: 12px;
-  --ws-radius: 999px;
-  --ws-track-color: var(--pod-fill-weak, rgb(127 127 127 / 0.25));
-  --ws-fill-color: var(--omm-text, currentColor);
-  --ws-wake-color: color-mix(in srgb, var(--omm-accent, currentColor) 45%, transparent);
-  --ws-thumb-color: var(--omm-text, currentColor);
-  --ws-tip-bg: var(--omm-text, #111);
-  --ws-tip-color: var(--omm-surface, #fff);
-  --ws-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --_t: var(--ws-thickness);
-  --_thumb: var(--ws-thumb);
-  --_pos: calc(var(--ws-ratio, 0) * 100%);
-
-  position: relative;
-  display: block;
-  height: var(--ws-hit);
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  /* Let the page still scroll across the slider's axis on touch. */
-  touch-action: pan-y;
-  outline: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  color: var(--omm-text, #17181a);
 }
 
 :host(.vertical) {
-  width: var(--ws-hit);
+  flex-direction: column;
   height: 100%;
-  min-height: 80px;
-  touch-action: pan-x;
-}
-
-:host(:hover),
-:host(.active),
-:host(:focus-visible) {
-  --_t: var(--ws-thickness-active);
-}
-
-:host(.dragging) {
-  --_thumb: calc(var(--ws-thumb) * 1.5);
-  cursor: grabbing;
 }
 
 :host(.disabled) {
-  cursor: default;
   opacity: 0.4;
   pointer-events: none;
 }
 
-/* ---- track ---------------------------------------------------------- */
-
-.ws-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: var(--_t);
-  transform: translateY(-50%);
-  background: var(--ws-track-color);
-  border-radius: var(--ws-radius);
-  overflow: hidden;
-  transition: height 0.25s var(--ws-ease), width 0.25s var(--ws-ease);
+.wks-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  /* the bars fill the length; at the default count this is the 4px gap */
+  justify-content: space-between;
+  /* room for a bar 2.6 times its resting height */
+  height: calc(var(--wks-rest) * 2.6);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 6px;
+  outline: none;
 }
 
-:host(.vertical) .ws-track {
-  left: 50%;
-  right: auto;
-  top: 0;
-  bottom: 0;
-  width: var(--_t);
+:host(.vertical) .wks-track {
+  flex-direction: column-reverse;
+  width: calc(var(--wks-rest) * 2.6);
   height: auto;
-  transform: translateX(-50%);
+  min-height: 80px;
 }
 
-.ws-fill,
-.ws-wake {
+.wks-track:focus-visible {
+  outline: 2px solid var(--omm-accent, #2231dd);
+  outline-offset: 6px;
+}
+
+.wks-bar {
+  flex: none;
+  width: 3px;
+  height: var(--wks-rest);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--omm-text, #17181a) 32%, var(--omm-surface, #fff));
+  transform-origin: 50% 50%;
+  transition: background-color 160ms ease;
+}
+
+:host(.vertical) .wks-bar {
+  width: var(--wks-rest);
+  height: 3px;
+}
+
+.wks-bar[data-on] {
+  background: var(--omm-text, #17181a);
+}
+
+.wks-value {
+  min-width: 3ch;
+  font-size: var(--pod-font-size-s, 14px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--omm-text, #17181a) 72%, var(--omm-surface, #fff));
+}
+
+/* ── tooltip ───────────────────────────────────────────────
+   Shown while dragging or stepping with keys. It shifts its own
+   anchor with the value (left-aligned at 0, right-aligned at 1),
+   so it never pokes out past the ends of the track. */
+.wks-tip {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: var(--_pos);
-  border-radius: inherit;
-}
-
-:host(.vertical) .ws-fill,
-:host(.vertical) .ws-wake {
-  top: auto;
-  right: 0;
-  width: auto;
-  height: var(--_pos);
-}
-
-.ws-fill {
-  background: var(--ws-fill-color);
-  /* Glide between playback updates; follow the pointer exactly on drag. */
-  transition:
-    width 0.25s linear,
-    height 0.25s linear;
-}
-
-/* The wake trails behind the fill while dragging. */
-.ws-wake {
-  background: var(--ws-wake-color);
-  opacity: 0;
-  transition:
-    width 0.6s var(--ws-ease),
-    height 0.6s var(--ws-ease),
-    opacity 0.4s ease;
-}
-
-:host(.dragging) {
-  .ws-fill {
-    transition: none;
-  }
-
-  .ws-wake {
-    opacity: 1;
-  }
-}
-
-/* ---- thumb ---------------------------------------------------------- */
-
-.ws-thumb {
-  position: absolute;
-  top: 50%;
-  left: var(--_pos);
-  width: var(--_thumb);
-  height: var(--_thumb);
-  border-radius: 50%;
-  background: var(--ws-thumb-color);
-  box-shadow: 0 0 0 0 var(--ws-wake-color);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  transition:
-    left 0.25s linear,
-    bottom 0.25s linear,
-    width 0.2s var(--ws-ease),
-    height 0.2s var(--ws-ease),
-    box-shadow 0.3s var(--ws-ease);
-}
-
-:host(.vertical) .ws-thumb {
-  top: auto;
-  left: 50%;
-  bottom: var(--_pos);
-  transform: translate(-50%, 50%);
-}
-
-:host(.dragging) .ws-thumb {
-  box-shadow: 0 0 0 6px var(--ws-wake-color);
-  transition:
-    width 0.2s var(--ws-ease),
-    height 0.2s var(--ws-ease),
-    box-shadow 0.3s var(--ws-ease);
-}
-
-:host(:focus-visible) .ws-thumb {
-  outline: 2px solid var(--omm-accent, currentColor);
-  outline-offset: 2px;
-}
-
-/* ---- tooltip -------------------------------------------------------- */
-
-/*
- * The tooltip shifts its own anchor with the ratio (left-aligned at 0,
- * right-aligned at 1), so it never pokes out past the track's ends.
- */
-.ws-tip {
-  position: absolute;
-  bottom: calc(50% + var(--_thumb) / 2 + 10px);
-  left: var(--_pos);
+  bottom: calc(100% + 2px);
+  left: calc(var(--wks-ratio, 0) * 100%);
   padding: 3px 8px;
   border-radius: 6px;
-  background: var(--ws-tip-bg);
-  color: var(--ws-tip-color);
+  background: var(--omm-text, #17181a);
+  color: var(--omm-surface, #fff);
   font-family: var(--omm-font-mono, monospace);
   font-size: var(--pod-font-size-xs, 12px);
   line-height: 1.4;
@@ -196,37 +109,34 @@
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   opacity: 0;
-  transform: translateX(calc(var(--ws-ratio, 0) * -100%)) translateY(4px) scale(0.92);
+  transform: translateX(calc(var(--wks-ratio, 0) * -100%)) translateY(4px) scale(0.92);
   transform-origin: bottom center;
   transition:
     opacity 0.15s ease,
-    transform 0.2s var(--ws-ease);
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 1;
 }
 
-:host(.vertical) .ws-tip {
-  bottom: var(--_pos);
+:host(.vertical) .wks-tip {
   left: auto;
-  right: calc(50% + var(--_thumb) / 2 + 10px);
-  transform: translateY(calc(var(--ws-ratio, 0) * 100%)) translateX(4px) scale(0.92);
+  right: calc(100% + 6px);
+  bottom: calc(var(--wks-ratio, 0) * 100%);
+  transform: translateY(calc(var(--wks-ratio, 0) * 100%)) translateX(4px) scale(0.92);
   transform-origin: right center;
 }
 
-:host(.active) .ws-tip {
+:host(.active) .wks-tip {
   opacity: 1;
-  transform: translateX(calc(var(--ws-ratio, 0) * -100%)) translateY(0) scale(1);
+  transform: translateX(calc(var(--wks-ratio, 0) * -100%)) translateY(0) scale(1);
 }
 
-:host(.vertical.active) .ws-tip {
-  transform: translateY(calc(var(--ws-ratio, 0) * 100%)) translateX(0) scale(1);
+:host(.vertical.active) .wks-tip {
+  transform: translateY(calc(var(--wks-ratio, 0) * 100%)) translateX(0) scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ws-track,
-  .ws-fill,
-  .ws-wake,
-  .ws-thumb,
-  .ws-tip {
+  .wks-bar,
+  .wks-tip {
     transition: none;
   }
 }
