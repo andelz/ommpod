@@ -18,12 +18,15 @@
       </div>
 
       <div class="np-scrubber">
-        <div class="progress-track" (click)="onProgressClick($event)" role="slider"
-          [attr.aria-valuenow]="player.currentTime()" [attr.aria-valuemax]="player.duration()"
-          [attr.aria-label]="'now-playing.seek' | translate">
-          <div class="progress-fill" [style.width.%]="progressPct()"></div>
-          <div class="progress-thumb" [style.left.%]="progressPct()"></div>
-        </div>
+        <app-wake-slider
+          [value]="player.currentTime()"
+          [max]="player.duration()"
+          [keyStep]="5"
+          [formatValue]="formatTime"
+          [disabled]="!player.duration()"
+          [ariaLabel]="'now-playing.seek' | translate"
+          (committed)="player.seek($event)"
+        />
         <div class="np-times">
           <span>{{ player.currentTime() | duration }}</span>
           <span class="dim">{{ player.duration() | duration }}</span>

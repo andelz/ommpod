@@ -21,6 +21,7 @@ A standalone Angular 20 podcast player PWA that searches iTunes for podcasts, ma
 | `DownloadsComponent` | Lists downloaded episodes |
 | `NowPlayingComponent` | Full-screen player view |
 | `PlayerBarComponent` | Mini player bar always visible at bottom |
+| `WakeSliderComponent` | Reusable range slider (`app-wake-slider`): pointer/touch/keyboard, horizontal or vertical, value tooltip while dragging, `(committed)` on release; ignores `[value]` updates mid-drag. Used for seeking in `NowPlayingComponent` |
 | `PlayerService` | Central audio playback, media session integration, progress save every 5s |
 | `PodcastSearchService` | iTunes search API + RSS feed parsing with CORS proxy fallback chain |
 | `LibraryService` | Subscriptions & playback progress in localStorage |

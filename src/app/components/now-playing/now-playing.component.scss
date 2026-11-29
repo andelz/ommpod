@@ -70,41 +70,7 @@
 .np-scrubber {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.progress-track {
-  height: var(--pod-progress-h-np);
-  background: var(--pod-fill-weak);
-  cursor: pointer;
-  position: relative;
-
-  &:hover {
-    height: var(--pod-progress-h-np);
-
-    .progress-thumb {
-      opacity: 1;
-    }
-  }
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--omm-text);
-  pointer-events: none;
-}
-
-.progress-thumb {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: var(--pod-progress-thumb);
-  height: var(--pod-progress-thumb);
-  background: var(--omm-text);
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.1s;
+  gap: 2px;
 }
 
 .np-times {
@@ -181,10 +147,4 @@
 
 .dim {
   color: var(--omm-text-muted);
-}
-
-@media (max-width: 480px) {
-  .progress-thumb {
-    opacity: 1;
-  }
 }
