@@ -1,0 +1,28 @@
+<div
+  #track
+  class="wks-track"
+  role="slider"
+  [attr.tabindex]="disabled() ? -1 : 0"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-orientation]="orientation()"
+  [attr.aria-valuemin]="min()"
+  [attr.aria-valuemax]="max()"
+  [attr.aria-valuenow]="shownValue()"
+  [attr.aria-valuetext]="valueText()"
+  [attr.aria-disabled]="disabled() || null"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel()"
+  (lostpointercapture)="onPointerCancel()"
+  (keydown)="onKeyDown($event)"
+  (blur)="keyboardActive.set(false)"
+>
+  @for (i of barIdx(); track i) {
+    <span #bar class="wks-bar" [attr.data-on]="(ratio() > 0 && i <= lit()) || null"></span>
+  }
+  <span class="wks-tip" aria-hidden="true">{{ valueText() }}</span>
+</div>
+@if (showValue()) {
+  <span class="wks-value">{{ valueText() }}</span>
+}

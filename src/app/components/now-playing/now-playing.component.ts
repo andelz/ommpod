@@ -1,14 +1,15 @@
 import { CommonModule, Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { ButtonToggle, ButtonToggleOption } from 'omm-ui';
 import { DurationPipe } from '../../pipes/duration.pipe';
 import { PlayerService } from '../../services/player.service';
+import { WakeSliderComponent } from '../wake-slider/wake-slider.component';
 
 @Component({
   selector: 'app-now-playing',
   standalone: true,
-  imports: [CommonModule, DurationPipe, TranslateModule, ButtonToggle],
+  imports: [CommonModule, DurationPipe, TranslateModule, ButtonToggle, WakeSliderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './now-playing.component.html',
   styleUrl: './now-playing.component.scss',
@@ -24,14 +25,10 @@ export class NowPlayingComponent {
     label: `${rate}x`,
   }));
 
-  progressPct = computed(() => this.player.progressPct());
+  private durationPipe = new DurationPipe();
+  formatTime = (seconds: number): string => this.durationPipe.transform(seconds);
 
   goBack(): void {
     this.location.back();
-  }
-
-  onProgressClick(event: MouseEvent): void {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this.player.seekToRatio((event.clientX - rect.left) / rect.width);
   }
 }
