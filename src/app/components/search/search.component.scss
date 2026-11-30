@@ -5,31 +5,18 @@
   display: flex;
   align-items: center;
   border-bottom: 1px solid var(--omm-outline-muted);
-  padding: var(--pod-header-pad-v) var(--pod-header-pad-h);
-  gap: var(--pod-gap);
+  padding: var(--omm-spacing-s) var(--omm-spacing);
+  gap: var(--omm-spacing-s);
   flex-shrink: 0;
 
-  .prompt {
-    color: var(--omm-text-muted);
-    flex-shrink: 0;
-  }
-
+  // The field and its focus border are omm-ui's; it only takes the free width.
   input {
     flex: 1;
+    min-width: 0;
   }
 
   button {
     flex-shrink: 0;
-    opacity: 0.7;
-    font-size: var(--pod-font-size-s);
-
-    &:hover:not([disabled]) {
-      opacity: 1;
-    }
-
-    &[disabled] {
-      cursor: not-allowed;
-    }
   }
 }
 

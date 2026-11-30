@@ -7,10 +7,10 @@
   <div class="pod-row-main">
     <span class="pod-row-title">
       @if (active()) {
-        <span class="now">{{ playing() ? '|>' : '||' }}&nbsp;</span>
+        <lucide-icon class="now" [img]="playing() ? icons.play : icons.pause" data-size="xs" aria-hidden="true" />
       }
       @if (completed()) {
-        <span class="done-mark dim">[&#10003;]&nbsp;</span>
+        <lucide-icon class="done-mark" [img]="icons.done" data-size="xs" aria-hidden="true" />
       }
       {{ episode().title }}
     </span>
@@ -24,28 +24,31 @@
     </span>
     @if (!completed() && progressRatio() > 0) {
       <div class="listen-bar">
-        <div class="listen-fill" [style.width.%]="progressRatio() * 100"></div>
+        <div class="listen-fill" [style.transform]="'scaleX(' + progressRatio() + ')'"></div>
       </div>
     }
   </div>
   <div class="ep-actions">
-    <button class="action-btn icon" (click)="onPlay($event)" aria-label="Play">
-      <lucide-icon [img]="icons.play" [size]="16"></lucide-icon>
+    <button class="action-btn icon" (click)="onPlay($event)"
+      [attr.aria-label]="(playing() ? 'player.pause' : 'player.play') | translate">
+      <lucide-icon [img]="playing() ? icons.pause : icons.play" data-size="sm" />
     </button>
     @if (downloadProgress() !== undefined) {
       <div class="dl-progress">
         <div class="dl-bar">
-          <div class="dl-fill" [style.width.%]="downloadProgress()"></div>
+          <div class="dl-fill" [style.transform]="'scaleX(' + downloadProgress()! / 100 + ')'"></div>
         </div>
         <span class="dl-pct dim">{{ downloadProgress() }}%</span>
       </div>
     } @else if (downloaded()) {
-      <button class="action-btn icon" (click)="onRemoveDownload($event)" aria-label="Remove download">
-        <lucide-icon [img]="icons.remove" [size]="16"></lucide-icon>
+      <button class="action-btn icon" (click)="onRemoveDownload($event)"
+        [attr.aria-label]="'episode-list.delete-download' | translate">
+        <lucide-icon [img]="icons.remove" data-size="sm" />
       </button>
     } @else {
-      <button class="action-btn icon" (click)="onDownload($event)" aria-label="Download">
-        <lucide-icon [img]="icons.download" [size]="16"></lucide-icon>
+      <button class="action-btn icon" (click)="onDownload($event)"
+        [attr.aria-label]="'episode-list.download' | translate">
+        <lucide-icon [img]="icons.download" data-size="sm" />
       </button>
     }
   </div>

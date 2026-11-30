@@ -11,7 +11,7 @@
         <button class="primary" (click)="installService.install()" [disabled]="installService.installing()">
           {{ 'install.action' | translate }}
         </button>
-        <button (click)="installService.dismissBanner()">{{ 'install.dismiss' | translate }}</button>
+        <button class="tertiary" (click)="installService.dismissBanner()">{{ 'install.dismiss' | translate }}</button>
       </div>
     }
   </div>
@@ -34,7 +34,7 @@
             tipPosition="top"
             [attr.aria-label]="item.labelKey | translate"
           >
-            <lucide-icon [size]="18" [img]="item.icon" />
+            <lucide-icon [img]="item.icon" />
           </a>
         }
 
@@ -48,3 +48,5 @@
   @if (!isNowPlaying()) {
     <app-player-bar />
   }
+
+  <omm-toaster />

@@ -1,4 +1,6 @@
 import { Injectable, signal, computed, effect, inject } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastService } from 'omm-ui';
 import { Episode, PlayerState } from '../models/podcast.model';
 import { DownloadService } from './download.service';
 import { LibraryService } from './library.service';
@@ -8,6 +10,8 @@ export class PlayerService {
   private audio = new Audio();
   private downloadService = inject(DownloadService);
   private libraryService = inject(LibraryService);
+  private toast = inject(ToastService);
+  private translate = inject(TranslateService);
   private lastSavedTime = 0;
 
   episode = signal<Episode | null>(null);
@@ -72,6 +76,11 @@ export class PlayerService {
     this.audio.addEventListener('error', () => {
       this.loading.set(false);
       this.isPlaying.set(false);
+      // stop() clears the source, which also raises 'error'; only a failure
+      // while an episode is loaded is worth telling the user about.
+      if (this.episode() && this.audio.error) {
+        this.showPlaybackError();
+      }
     });
 
     // Register media session
@@ -106,7 +115,7 @@ export class PlayerService {
       this.audio.currentTime = savedTime;
     }
 
-    await this.audio.play();
+    await this.startPlayback();
   }
 
   async loadEpisode(episode: Episode): Promise<void> {
@@ -135,8 +144,41 @@ export class PlayerService {
       this.audio.pause();
       this.isPlaying.set(false);
     } else {
-      await this.audio.play();
+      await this.startPlayback();
     }
+  }
+
+  /**
+   * `audio.play()` rejects when playback can't start. AbortError only means a
+   * newer load or pause interrupted it, and a source that can't be loaded
+   * (NotSupportedError) is already reported by the 'error' listener; anything
+   * else gets a toast instead of an unhandled rejection.
+   */
+  private async startPlayback(): Promise<void> {
+    try {
+      await this.audio.play();
+    } catch (err) {
+      const name = (err as DOMException)?.name;
+      if (name !== 'AbortError' && name !== 'NotSupportedError') {
+        this.loading.set(false);
+        this.showPlaybackError();
+      }
+    }
+  }
+
+  private showPlaybackError(): void {
+    this.toast.toast(this.translate.instant('player.error'), 'error', {
+      action: {
+        label: this.translate.instant('common.retry'),
+        callback: () => {
+          const position = this.audio.currentTime;
+          this.loading.set(true);
+          this.audio.load();
+          this.audio.currentTime = position;
+          void this.startPlayback();
+        },
+      },
+    });
   }
 
   seek(seconds: number): void {

@@ -4,22 +4,24 @@
   </div>
 
   <div class="pod-scroll">
-    @for (p of library.subscriptions(); track p.id) {
-      <div class="pod-row" (click)="select(p)" tabindex="0" (keydown.enter)="select(p)">
-        @if (p.artworkUrl) {
-          <img class="pod-artwork" [src]="p.artworkUrl" [alt]="p.title" loading="lazy" />
-        } @else {
-          <div class="pod-artwork pod-artwork-placeholder"></div>
-        }
-        <div class="pod-row-main">
-          <span class="pod-row-title">{{ p.title }}</span>
-          <span class="pod-row-meta dim">{{ p.author }} &middot; {{ 'library.episodes' | translate: { count: p.episodeCount } }}</span>
+    <omm-list (itemActivate)="select($event)">
+      @for (p of library.subscriptions(); track p.id) {
+        <div class="pod-row" [ommListItem]="p" [selectable]="false">
+          @if (p.artworkUrl) {
+            <img class="pod-artwork" [src]="p.artworkUrl" [alt]="p.title" loading="lazy" />
+          } @else {
+            <div class="pod-artwork pod-artwork-placeholder"></div>
+          }
+          <div class="pod-row-main">
+            <span class="pod-row-title">{{ p.title }}</span>
+            <span class="pod-row-meta dim">{{ p.author }} &middot; {{ (p.episodeCount === 1 ? 'library.episodes.one' : 'library.episodes') | translate: { count: p.episodeCount } }}</span>
+          </div>
+          <button class="icon pod-row-action" (click)="unsubscribe(p, $event)" [attr.aria-label]="'library.unsubscribe' | translate">
+            <lucide-icon [img]="icons.unsubscribe" data-size="sm" />
+          </button>
         </div>
-        <button class="unsub-btn icon pod-row-action" (click)="unsubscribe(p, $event)" [attr.aria-label]="'library.unsubscribe' | translate">
-          [-]
-        </button>
-      </div>
-    }
+      }
+    </omm-list>
 
     @if (library.subscriptions().length === 0) {
       <div class="pod-empty">

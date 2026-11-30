@@ -1,7 +1,8 @@
 import { Component, inject, ChangeDetectionStrategy, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ConfirmService } from 'omm-ui';
+import { LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
+import { ConfirmService, List, ListItem, ToastService } from 'omm-ui';
 import { DownloadService } from '../../services/download.service';
 import { PlayerService } from '../../services/player.service';
 import { Episode } from '../../models/podcast.model';
@@ -10,7 +11,7 @@ import { DurationPipe } from '../../pipes/duration.pipe';
 @Component({
   selector: 'app-downloads',
   standalone: true,
-  imports: [CommonModule, DurationPipe, TranslateModule],
+  imports: [CommonModule, DurationPipe, TranslateModule, LucideAngularModule, List, ListItem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './downloads.component.html',
   styleUrl: './downloads.component.scss',
@@ -19,9 +20,16 @@ export class DownloadsComponent {
   download = inject(DownloadService);
   player = inject(PlayerService);
   private confirm = inject(ConfirmService);
+  private toast = inject(ToastService);
   private translate = inject(TranslateService);
 
   nowPlaying = output<void>();
+
+  icons = {
+    play: PlayIcon,
+    pause: PauseIcon,
+    remove: Trash2Icon,
+  };
 
   play(ep: Episode): void {
     this.player.play(ep);
@@ -37,9 +45,15 @@ export class DownloadsComponent {
 
   async remove(ep: Episode, event: Event): Promise<void> {
     event.stopPropagation();
-    const message = this.translate.instant('downloads.remove.confirm', { title: ep.title });
-    if (await this.confirm.confirm(message)) {
+    const confirmed = await this.confirm.confirmDestructive(
+      this.translate.instant('downloads.remove.confirm', { title: ep.title }),
+      this.translate.instant('downloads.remove.action'),
+    );
+    if (!confirmed) return;
+    try {
       await this.download.deleteDownload(ep);
+    } catch {
+      this.toast.toast(this.translate.instant('downloads.remove.failed'), 'error');
     }
   }
 }

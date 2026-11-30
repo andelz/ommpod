@@ -1,4 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastService } from 'omm-ui';
 
 /** Chromium's `beforeinstallprompt` event; not in TypeScript's DOM lib. */
 interface BeforeInstallPromptEvent extends Event {
@@ -44,6 +46,8 @@ if (typeof window !== 'undefined') {
  */
 @Injectable({ providedIn: 'root' })
 export class InstallService {
+  private toast = inject(ToastService);
+  private translate = inject(TranslateService);
   private deferredPrompt: BeforeInstallPromptEvent | null = null;
   private readonly supportsWebInstall =
     typeof (navigator as NavigatorWithInstall).install === 'function';
@@ -103,7 +107,7 @@ export class InstallService {
     } catch (err) {
       // AbortError is the user cancelling — an expected choice, not a fault.
       if ((err as Error)?.name !== 'AbortError') {
-        console.error('Install failed:', err);
+        this.toast.toast(this.translate.instant('install.failed'), 'error');
       }
     } finally {
       this.installing.set(false);

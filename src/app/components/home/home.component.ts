@@ -1,7 +1,7 @@
-import { Component, ChangeDetectionStrategy, effect, inject, computed, signal, viewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, effect, inject, computed, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { List, ListItem, ToastService } from 'omm-ui';
+import { ConfirmService, List, ListItem, ToastService } from 'omm-ui';
 import { FeedService, FeedEntry } from '../../services/feed.service';
 import { LibraryService } from '../../services/library.service';
 import { PlayerService } from '../../services/player.service';
@@ -27,6 +27,7 @@ export class HomeComponent {
   private player = inject(PlayerService);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
+  private confirm = inject(ConfirmService);
 
   entries = this.feed.entries;
   loading = this.feed.loading;
@@ -42,12 +43,23 @@ export class HomeComponent {
   private list = viewChild(List<Episode>);
 
   constructor() {
-    // FeedService keeps the error as shared state, and swallows it entirely
-    // when it still has cached entries to show. Surface it as a toast when
-    // it does surface, rather than as a line of text inside the feed.
+    // FeedService keeps the error as shared state: 'all' when no feed could
+    // be fetched, 'partial' when only some failed. Either way the feed shows
+    // what it has, and the toast offers a fresh try.
     effect(() => {
-      if (this.feed.error()) {
-        this.toast.toast(this.translate.instant('home.error'), 'error');
+      const error = this.feed.error();
+      if (error) {
+        const key = error === 'partial' ? 'home.error.partial' : 'home.error';
+        // toast() reads the toast list; untracked keeps that read from
+        // re-running this effect for every toast shown.
+        untracked(() =>
+          this.toast.toast(this.translate.instant(key), 'error', {
+            action: {
+              label: this.translate.instant('common.retry'),
+              callback: () => void this.feed.loadFeed(true),
+            },
+          }),
+        );
       }
     });
 
@@ -132,15 +144,30 @@ export class HomeComponent {
       urls.add(ep.audioUrl);
       this.downloadedUrls.set(new Set(urls));
     } catch {
-      // download.service handles cleanup
+      // download.service has already cleared the progress; tell the user.
+      this.toast.toast(this.translate.instant('downloads.failed', { title: ep.title }), 'error', {
+        action: {
+          label: this.translate.instant('common.retry'),
+          callback: () => void this.downloadEpisode(ep),
+        },
+      });
     }
   }
 
   async removeDownload(ep: Episode): Promise<void> {
-    await this.download.deleteDownload(ep);
-    const urls = this.downloadedUrls();
-    urls.delete(ep.audioUrl);
-    this.downloadedUrls.set(new Set(urls));
+    const confirmed = await this.confirm.confirmDestructive(
+      this.translate.instant('downloads.remove.confirm', { title: ep.title }),
+      this.translate.instant('downloads.remove.action'),
+    );
+    if (!confirmed) return;
+    try {
+      await this.download.deleteDownload(ep);
+      const urls = this.downloadedUrls();
+      urls.delete(ep.audioUrl);
+      this.downloadedUrls.set(new Set(urls));
+    } catch {
+      this.toast.toast(this.translate.instant('downloads.remove.failed'), 'error');
+    }
   }
 
   listenProgressRatio(ep: Episode): number {

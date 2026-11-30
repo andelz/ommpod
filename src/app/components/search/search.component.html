@@ -1,7 +1,8 @@
 <div class="pod-view">
   <div class="search-bar">
-    <span class="prompt">>&nbsp;</span>
+    <label class="sr-only" for="podcast-search">{{ 'search.input.label' | translate }}</label>
     <input
+      id="podcast-search"
       type="search"
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
@@ -10,29 +11,38 @@
       autocomplete="off"
       spellcheck="false"
     />
-    <button class="icon" (click)="search()" [disabled]="loading()">
+    <button (click)="search()" [disabled]="loading()">
       {{ loading() ? ('search.loading' | translate) : ('search.button' | translate) }}
     </button>
   </div>
 
   <div class="pod-scroll results">
-    @for (p of results(); track p.id) {
-      <div class="pod-row" (click)="select(p)" tabindex="0" (keydown.enter)="select(p)">
-        @if (p.artworkUrl) {
-          <img class="pod-artwork" [src]="p.artworkUrl" [alt]="p.title" loading="lazy" />
-        } @else {
-          <div class="pod-artwork pod-artwork-placeholder"></div>
-        }
-        <div class="pod-row-main">
-          <span class="pod-row-title">{{ p.title }}</span>
-          <span class="pod-row-meta dim">{{ p.author }} &middot; {{ p.genre }} &middot; {{ 'search.episodes' | translate: { count: p.episodeCount } }}</span>
+    <omm-list (itemActivate)="select($event)">
+      @for (p of results(); track p.id) {
+        <div class="pod-row" [ommListItem]="p" [selectable]="false">
+          @if (p.artworkUrl) {
+            <img class="pod-artwork" [src]="p.artworkUrl" [alt]="p.title" loading="lazy" />
+          } @else {
+            <div class="pod-artwork pod-artwork-placeholder"></div>
+          }
+          <div class="pod-row-main">
+            <span class="pod-row-title">{{ p.title }}</span>
+            <span class="pod-row-meta dim">{{ p.author }} &middot; {{ p.genre }} &middot; {{ (p.episodeCount === 1 ? 'search.episodes.one' : 'search.episodes') | translate: { count: p.episodeCount } }}</span>
+          </div>
+          @if (library.isSubscribed(p.id)) {
+            <button class="icon pod-row-action" (click)="toggleSubscribe(p, $event)"
+              [attr.aria-label]="'search.unsubscribe' | translate">
+              <lucide-icon [img]="icons.unsubscribe" data-size="sm" />
+            </button>
+          } @else {
+            <button class="icon pod-row-action" (click)="toggleSubscribe(p, $event)"
+              [attr.aria-label]="'search.subscribe' | translate">
+              <lucide-icon [img]="icons.subscribe" data-size="sm" />
+            </button>
+          }
         </div>
-        <button class="sub-btn icon pod-row-action" (click)="toggleSubscribe(p, $event)"
-          [attr.aria-label]="library.isSubscribed(p.id) ? ('search.unsubscribe' | translate) : ('search.subscribe' | translate)">
-          {{ library.isSubscribed(p.id) ? '[-]' : '[+]' }}
-        </button>
-      </div>
-    }
+      }
+    </omm-list>
     @if (!loading() && results().length === 0 && query()) {
       <div class="pod-empty dim">{{ 'search.empty' | translate }}</div>
     }

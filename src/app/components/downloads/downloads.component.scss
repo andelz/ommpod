@@ -4,15 +4,15 @@
 .dl-header {
   display: flex;
   align-items: baseline;
-  gap: var(--pod-gap);
+  gap: var(--omm-spacing-s);
 
   .label {
-    font-size: var(--pod-font-size-s);
+    font-size: var(--omm-font-size-muted);
     color: var(--omm-text);
   }
 
   .count {
-    font-size: var(--pod-font-size-xs);
+    font-size: var(--omm-font-size-tiny);
   }
 }
 
@@ -20,8 +20,8 @@
   justify-content: space-between;
 }
 
-// Transport glyph shown on the row currently loaded in the player.
+// Play/pause mark on the row currently loaded in the player.
 .now {
-  font-size: var(--pod-font-size-xs);
-  opacity: 0.8;
+  vertical-align: middle;
+  margin-inline-end: var(--omm-spacing-xs);
 }

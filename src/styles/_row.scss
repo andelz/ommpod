@@ -20,7 +20,7 @@
 }
 
 .pod-header {
-  padding: var(--pod-header-pad-v) var(--pod-header-pad-h);
+  padding: var(--omm-spacing-s) var(--omm-spacing);
   border-bottom: 1px solid var(--omm-outline-muted);
   flex-shrink: 0;
 }
@@ -35,10 +35,10 @@
 .pod-row {
   display: flex;
   align-items: center;
-  padding: var(--pod-row-pad-v) var(--pod-row-pad-h);
+  padding: var(--omm-spacing-s) var(--omm-spacing);
   border-bottom: 1px solid var(--pod-divider);
   cursor: pointer;
-  gap: var(--pod-gap);
+  gap: var(--omm-spacing-s);
   min-height: var(--pod-row-min-h);
   width: 100%;
 
@@ -57,29 +57,33 @@
 }
 
 .pod-row-title {
-  font-size: var(--pod-font-size-s);
+  font-size: var(--omm-font-size-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .pod-row-meta {
-  font-size: var(--pod-font-size-xs);
+  font-size: var(--omm-font-size-tiny);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-// Trailing affordance — [-], [+], [x] and the icon buttons. Recedes until the
-// row is hovered so it doesn't compete with the title.
+// Trailing icon button (unsubscribe, subscribe toggle, delete). Muted until
+// hovered so it doesn't compete with the title.
 .pod-row-action {
   flex-shrink: 0;
-  font-size: var(--pod-font-size-xs);
-  opacity: 0.4;
+  color: var(--omm-text-muted);
 
   &:hover {
-    opacity: 1;
+    color: var(--omm-text);
   }
+}
+
+// omm-list hosts the rows on the list screens; it scrolls with .pod-scroll.
+.pod-scroll omm-list {
+  display: block;
 }
 
 // ── Artwork ────────────────────────────────────────────────────────────────
@@ -102,14 +106,14 @@
 // ── Empty states ───────────────────────────────────────────────────────────
 
 .pod-empty {
-  padding: var(--omm-spacing-s) var(--pod-row-pad-h);
+  padding: var(--omm-spacing-s) var(--omm-spacing);
   display: flex;
   flex-direction: column;
   gap: var(--omm-spacing-xs);
 }
 
 .hint {
-  font-size: var(--pod-font-size-xs);
+  font-size: var(--omm-font-size-tiny);
 }
 
 .dim {

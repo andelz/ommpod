@@ -11,30 +11,29 @@
   opacity: 0.7;
 }
 
-// Transport glyph shown on the row currently loaded in the player.
-.now {
-  font-size: var(--pod-font-size-xs);
-  opacity: 0.8;
+// Play/pause and done marks in front of the title.
+.now,
+.done-mark {
+  vertical-align: middle;
+  margin-inline-end: var(--omm-spacing-xs);
 }
 
 .done-mark {
-  font-size: var(--pod-font-size-xs);
+  color: var(--omm-text-muted);
 }
 
 .pod-row.completed {
   .pod-row-title,
   .pod-row-meta {
-    opacity: 0.45;
+    color: var(--omm-text-muted);
   }
 }
 
 .podcast-link {
   font-size: inherit;
   color: inherit;
-  opacity: 0.8;
 
   &:hover {
-    opacity: 1;
     color: var(--omm-text);
   }
 }
@@ -49,11 +48,11 @@
   overflow: hidden;
 }
 
+// Fills are scaled rather than sized, so progress never animates layout.
 .listen-fill {
   height: 100%;
-  background: var(--omm-text);
-  opacity: 0.5;
-  transition: width 0.5s linear;
+  background: color-mix(in srgb, var(--omm-text) 50%, transparent);
+  transform-origin: left;
 }
 
 // ── Play / download actions ────────────────────────────────────────────────
@@ -70,10 +69,9 @@
   align-items: center;
   justify-content: center;
   padding: var(--omm-spacing-xs);
-  opacity: 0.4;
+  color: var(--omm-text-muted);
 
   &:hover {
-    opacity: 1;
     color: var(--omm-text);
   }
 }
@@ -82,7 +80,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--omm-spacing-xs);
   width: 56px;
 }
 
@@ -96,10 +94,11 @@
 .dl-fill {
   height: 100%;
   background: var(--omm-text);
-  transition: width 0.2s linear;
+  transform-origin: left;
+  transition: transform var(--omm-spring-settle);
 }
 
 .dl-pct {
-  font-size: var(--pod-font-size-xs);
+  font-size: var(--omm-font-size-tiny);
   line-height: 1;
 }

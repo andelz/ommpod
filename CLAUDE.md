@@ -19,3 +19,26 @@ Each major module has a `.brain/` directory with four markdown files that persis
 Default module: `pod`
 
 **Seeded modules:** pod (root)
+
+## UI: omm-ui design rules
+
+Before you build or change any screen, read `node_modules/omm-ui/AGENTS.md` and follow it.
+It covers layout, which omm-ui component to use, tokens, motion, copy tone and error handling.
+If a rule there conflicts with what this app needs, ask the user instead of working around
+the library. App-specific exceptions to its layout rules are listed below; anything not
+listed here is not an exception.
+
+App exceptions:
+
+- **Player bar and tab nav.** A persistent mini player bar sits above a bottom tab nav on
+  every screen except Now Playing. The bar keeps a compact transport row (skip back,
+  play/pause, skip forward, rate, time, stop) next to the episode title.
+- **Now Playing transport.** Now Playing shows the full transport cluster (two skip-back
+  steps, play/pause, two skip-forward steps), the playback-rate control and the seek bar
+  together.
+- **Inline row actions.** Episode rows and tiles carry their own play and
+  download/remove buttons; podcast rows carry subscribe/unsubscribe.
+- **Home tile grid.** Home shows new episodes as a grid of artwork tiles.
+
+If `node_modules/omm-ui/AGENTS.md` is missing, the installed omm-ui is older than the first
+release that ships it. Upgrade the `omm-ui` tag in `package.json`.

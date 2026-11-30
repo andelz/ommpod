@@ -4,7 +4,8 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ToastService } from 'omm-ui';
+import { LucideAngularModule, MinusIcon, PlusIcon } from 'lucide-angular';
+import { ConfirmService, List, ListItem, ToastService } from 'omm-ui';
 import { PodcastSearchService } from '../../services/podcast-search.service';
 import { LibraryService } from '../../services/library.service';
 import { Podcast } from '../../models/podcast.model';
@@ -12,7 +13,7 @@ import { Podcast } from '../../models/podcast.model';
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [FormsModule, TranslateModule],
+  imports: [FormsModule, TranslateModule, LucideAngularModule, List, ListItem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
@@ -21,8 +22,11 @@ export class SearchComponent {
   private searchSvc = inject(PodcastSearchService);
   private router = inject(Router);
   private toast = inject(ToastService);
+  private confirm = inject(ConfirmService);
   private translate = inject(TranslateService);
   library = inject(LibraryService);
+
+  icons = { subscribe: PlusIcon, unsubscribe: MinusIcon };
 
   query = signal('');
   results = signal<Podcast[]>([]);
@@ -37,7 +41,12 @@ export class SearchComponent {
       const res = await this.searchSvc.search(q).toPromise();
       this.results.set(res ?? []);
     } catch {
-      this.toast.toast(this.translate.instant('search.error'), 'error');
+      this.toast.toast(this.translate.instant('search.error'), 'error', {
+        action: {
+          label: this.translate.instant('common.retry'),
+          callback: () => void this.search(),
+        },
+      });
     } finally {
       this.loading.set(false);
     }
@@ -51,12 +60,18 @@ export class SearchComponent {
     this.router.navigate(['/search', podcast.id], { state: { podcast } });
   }
 
-  toggleSubscribe(podcast: Podcast, event: Event): void {
+  async toggleSubscribe(podcast: Podcast, event: Event): Promise<void> {
     event.stopPropagation();
     if (this.library.isSubscribed(podcast.id)) {
-      this.library.unsubscribe(podcast.id);
+      const confirmed = await this.confirm.confirmDestructive(
+        this.translate.instant('library.unsubscribe.confirm', { title: podcast.title }),
+        this.translate.instant('library.unsubscribe'),
+      );
+      if (confirmed) {
+        await this.library.unsubscribe(podcast.id);
+      }
     } else {
-      this.library.subscribe(podcast);
+      await this.library.subscribe(podcast);
     }
   }
 }

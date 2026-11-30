@@ -9,22 +9,23 @@
     </div>
 
     <div class="actions">
-      <button class="back-btn icon" (click)="goBack()">{{ 'episode-list.back' | translate }}</button>
+      <button class="tertiary" (click)="goBack()">{{ 'episode-list.back' | translate }}</button>
 
-      <button class="sub-btn icon" (click)="toggleSubscribe($event)">
-        {{
-          library.isSubscribed(podcast()!.id)
-            ? ('episode-list.unsubscribe' | translate)
-            : ('episode-list.subscribe' | translate)
-        }}
-      </button>
+      @if (library.isSubscribed(podcast()!.id)) {
+        <button (click)="toggleSubscribe($event)">{{ 'episode-list.unsubscribe' | translate }}</button>
+      } @else {
+        <button class="primary" (click)="toggleSubscribe($event)">{{ 'episode-list.subscribe' | translate }}</button>
+      }
     </div>
   </div>
 
   @if (loading()) {
     <div class="status dim">{{ 'episode-list.loading' | translate }}</div>
   } @else if (error()) {
-    <div class="status error">! {{ error() }}</div>
+    <div class="status error" role="alert">
+      <span>{{ 'episode-list.error' | translate }}</span>
+      <button (click)="loadEpisodes()">{{ 'common.retry' | translate }}</button>
+    </div>
   } @else {
     <omm-list (itemActivate)="selectEpisode($event)">
       @for (ep of episodes(); track ep.id) {

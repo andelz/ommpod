@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, input, output, inject, computed } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { DownloadIcon, LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
+import { TranslateModule } from '@ngx-translate/core';
+import { CheckIcon, DownloadIcon, LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
 import { Episode } from '../../models/podcast.model';
 import { PlayerService } from '../../services/player.service';
 import { LibraryService } from '../../services/library.service';
@@ -15,7 +16,7 @@ import { DurationPipe } from '../../pipes/duration.pipe';
 @Component({
   selector: 'app-episode-tile',
   standalone: true,
-  imports: [DatePipe, DurationPipe, LucideAngularModule],
+  imports: [DatePipe, DurationPipe, LucideAngularModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './episode-tile.component.html',
   styleUrl: './episode-tile.component.scss',
@@ -44,6 +45,7 @@ export class EpisodeTileComponent {
     pause: PauseIcon,
     download: DownloadIcon,
     remove: Trash2Icon,
+    done: CheckIcon,
   };
 
   artworkUrl = computed(() => this.episode().artworkUrl || this.fallbackArtworkUrl());

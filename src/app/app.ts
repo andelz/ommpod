@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FolderDownIcon, Grid2x2Icon, LucideAngularModule, SearchIcon, SettingsIcon, SquareLibraryIcon } from 'lucide-angular';
-import { EnvironmentService, ThemeService, Tooltip } from 'omm-ui';
+import { EnvironmentService, ThemeService, Toaster, Tooltip } from 'omm-ui';
 import { filter, map, startWith } from 'rxjs';
 import { PlayerBarComponent } from './components/player-bar/player-bar.component';
 import { InstallService } from './services/install.service';
@@ -13,7 +13,7 @@ import { UpdateService } from './services/update.service';
   standalone: true,
   imports: [RouterOutlet,
     LucideAngularModule, TranslateModule,
-    RouterLink, RouterLinkActive, PlayerBarComponent, Tooltip],
+    RouterLink, RouterLinkActive, PlayerBarComponent, Toaster, Tooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',

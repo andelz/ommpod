@@ -1,6 +1,6 @@
 <div class="np-view">
   <div class="np-header">
-    <button class="close-btn icon" (click)="goBack()">{{ 'now-playing.back' | translate }}</button>
+    <button class="tertiary" (click)="goBack()">{{ 'now-playing.back' | translate }}</button>
     <span class="label dim">{{ 'now-playing.label' | translate }}</span>
   </div>
 
@@ -28,7 +28,7 @@
           [ariaLabel]="'now-playing.seek' | translate"
           (committed)="player.seek($event)"
         />
-        <div class="np-times">
+        <div class="np-times" aria-hidden="true">
           <span>{{ player.currentTime() | duration }}</span>
           <span class="dim">{{ player.duration() | duration }}</span>
         </div>
@@ -39,14 +39,20 @@
           <span class="status dim">{{ 'now-playing.buffering' | translate }}</span>
         }
         <div class="np-btns">
-          <button (click)="player.seekRelative(-30)" [title]="'player.skip-back' | translate: { s: 30 }" class="skip-btn icon">-30</button>
-          <button (click)="player.seekRelative(-15)" [title]="'player.skip-back' | translate: { s: 15 }" class="skip-btn icon">-15</button>
+          @for (s of skipsBack; track s) {
+            <button class="skip-btn icon" (click)="player.seekRelative(-s)"
+              [attr.aria-label]="'player.skip-back' | translate: { s: s }"
+              [ommTooltip]="'player.skip-back' | translate: { s: s }">-{{ s }}</button>
+          }
           <button class="play-btn icon" (click)="player.togglePlay()"
-            [attr.aria-label]="player.isPlaying() ? ('now-playing.pause' | translate) : ('now-playing.play' | translate)">
-            {{ player.isPlaying() ? '[ || ]' : '[ > ]' }}
+            [attr.aria-label]="(player.isPlaying() ? 'now-playing.pause' : 'now-playing.play') | translate">
+            <lucide-icon [img]="player.isPlaying() ? icons.pause : icons.play" data-size="xl" />
           </button>
-          <button (click)="player.seekRelative(30)" [title]="'player.skip-fwd' | translate: { s: 30 }" class="skip-btn icon">+30</button>
-          <button (click)="player.seekRelative(60)" [title]="'player.skip-fwd' | translate: { s: 60 }" class="skip-btn icon">+60</button>
+          @for (s of skipsFwd; track s) {
+            <button class="skip-btn icon" (click)="player.seekRelative(s)"
+              [attr.aria-label]="'player.skip-fwd' | translate: { s: s }"
+              [ommTooltip]="'player.skip-fwd' | translate: { s: s }">+{{ s }}</button>
+          }
         </div>
         <omm-button-toggle
           class="rate-toggle"
@@ -59,7 +65,7 @@
 
       @if (ep.description) {
         <div class="np-desc">
-          <div class="np-desc-label dim">---</div>
+          <lucide-icon class="np-desc-label" [img]="icons.description" data-size="sm" aria-hidden="true" />
           <div class="np-desc-text dim">{{ ep.description }}</div>
         </div>
       }

@@ -41,10 +41,13 @@
 }
 
 :host(.completed) {
-  .tile-art img,
+  .tile-art img {
+    opacity: 0.45;
+  }
+
   .tile-title,
   .tile-meta-text {
-    opacity: 0.45;
+    color: var(--omm-text-muted);
   }
 }
 
@@ -55,11 +58,11 @@
   background: var(--pod-fill-weak);
 }
 
+// Scaled rather than sized, so progress never animates layout.
 .listen-fill {
   height: 100%;
-  background: var(--omm-text);
-  opacity: 0.7;
-  transition: width 0.5s linear;
+  background: color-mix(in srgb, var(--omm-text) 70%, transparent);
+  transform-origin: left;
 }
 
 // Play sits on the art. Recedes until the tile is hovered, except for the
@@ -71,13 +74,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: max(32px, var(--pod-touch-min));
-  height: max(32px, var(--pod-touch-min));
   border-radius: 50%;
   background: var(--omm-surface);
   color: var(--omm-text);
   opacity: 0;
-  transition: opacity 0.15s ease-out;
+  transition: opacity var(--omm-spring-settle);
 }
 
 :host(:hover) .play-btn,
@@ -98,12 +99,12 @@
 .tile-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--omm-spacing-xs);
   min-width: 0;
 }
 
 .tile-title {
-  font-size: var(--pod-font-size-s);
+  font-size: var(--omm-font-size-muted);
   line-height: 1.3;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -113,14 +114,15 @@
 }
 
 .done-mark {
-  font-size: var(--pod-font-size-xs);
+  color: var(--omm-text-muted);
+  vertical-align: middle;
 }
 
 .podcast-link {
   align-self: flex-start;
   max-width: 100%;
   padding: 0;
-  font-size: var(--pod-font-size-xs);
+  font-size: var(--omm-font-size-tiny);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -135,7 +137,7 @@
   display: flex;
   align-items: center;
   gap: var(--omm-spacing-xs);
-  font-size: var(--pod-font-size-xs);
+  font-size: var(--omm-font-size-tiny);
 }
 
 .tile-meta-text {
@@ -152,12 +154,9 @@
   justify-content: center;
   flex-shrink: 0;
   padding: 0;
-  min-width: var(--pod-touch-min);
-  min-height: var(--pod-touch-min);
-  opacity: 0.5;
+  color: var(--omm-text-muted);
 
   &:hover {
-    opacity: 1;
     color: var(--omm-text);
   }
 }

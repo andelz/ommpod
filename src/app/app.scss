@@ -52,24 +52,24 @@
 
 nav {
   display: flex;
-  gap: var(--pod-gap);
+  gap: var(--omm-spacing-s);
   align-items: center;
   justify-content: center;
   background-color: var(--omm-pane-surface);
   border-top: 1px solid var(--omm-outline-muted);
 }
 
-/* Shared by the update and install banners. The update banner previously
-   had no styles at all (.update-banner was never defined). */
+/* Shared by the update and install banners: a quiet pane, not an accent
+   wash, so the one primary button carries the emphasis. */
 .banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--omm-spacing-s);
   padding: var(--omm-spacing-s) var(--omm-spacing);
-  background: var(--pod-surface-emphasize);
-  border-bottom: 1px solid var(--pod-surface-emphasize-outline);
-  font-size: var(--pod-font-size-s);
+  background: var(--omm-pane-surface);
+  border-bottom: 1px solid var(--omm-pane-surface-outline);
+  font-size: var(--omm-font-size-muted);
 }
 
 .banner-text {
@@ -79,7 +79,7 @@ nav {
 
 .brand {
   grid-area: brand;
-  font-size: var(--pod-font-size-xs);
+  font-size: var(--omm-font-size-tiny);
   letter-spacing: 4px;
   color: var(--omm-text-muted);
   flex: 1;
@@ -92,22 +92,16 @@ nav {
 }
 
 .nav-btn {
-  transition: opacity, background-color 0.1s;
+  transition: color var(--omm-spring-settle);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--omm-spacing);
-  min-width: var(--pod-touch-min);
-  min-height: var(--pod-touch-min);
   position: relative;
   color: var(--omm-text-muted);
 
-  &:hover {
-    opacity: 0.8;
-  }
-  
+  &:hover,
   &.active {
-color: var(--omm-text);
-    opacity: 1;    
+    color: var(--omm-text);
   }
 }

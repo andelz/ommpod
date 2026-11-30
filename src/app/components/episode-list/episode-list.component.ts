@@ -3,8 +3,8 @@ import {
 } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
-import { List, ListItem } from 'omm-ui';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ConfirmService, List, ListItem, ToastService } from 'omm-ui';
 import { Podcast, Episode } from '../../models/podcast.model';
 import { PodcastSearchService } from '../../services/podcast-search.service';
 import { PlayerService } from '../../services/player.service';
@@ -28,13 +28,16 @@ export class EpisodeListComponent implements OnInit {
   private player = inject(PlayerService);
   private download = inject(DownloadService);
   private persistence = inject(PersistenceService);
+  private confirm = inject(ConfirmService);
+  private toast = inject(ToastService);
+  private translate = inject(TranslateService);
   library = inject(LibraryService);
 
   podcast = signal<Podcast | null>((this.router.getCurrentNavigation()?.extras.state ?? history.state)?.podcast ?? null);
 
   episodes = signal<Episode[]>([]);
   loading = signal(false);
-  error = signal('');
+  error = signal(false);
   downloadedUrls = signal<Set<string>>(new Set());
   private progressCache = signal<Record<string, number>>({});
 
@@ -52,7 +55,7 @@ export class EpisodeListComponent implements OnInit {
 
   async loadEpisodes(): Promise<void> {
     this.loading.set(true);
-    this.error.set('');
+    this.error.set(false);
     try {
       const eps = await this.searchSvc.fetchEpisodes(this.podcast()!);
       this.episodes.set(eps);
@@ -63,7 +66,7 @@ export class EpisodeListComponent implements OnInit {
       this.downloadedUrls.set(new Set(urls));
       this.progressCache.set(progress);
     } catch {
-      this.error.set('failed to load episodes');
+      this.error.set(true);
     } finally {
       this.loading.set(false);
     }
@@ -102,25 +105,46 @@ export class EpisodeListComponent implements OnInit {
       urls.add(ep.audioUrl);
       this.downloadedUrls.set(new Set(urls));
     } catch {
-      // download.service handles cleanup
+      // download.service has already cleared the progress; tell the user.
+      this.toast.toast(this.translate.instant('downloads.failed', { title: ep.title }), 'error', {
+        action: {
+          label: this.translate.instant('common.retry'),
+          callback: () => void this.downloadEpisode(ep),
+        },
+      });
     }
   }
 
   async removeDownload(ep: Episode): Promise<void> {
-    await this.download.deleteDownload(ep);
-    const urls = this.downloadedUrls();
-    urls.delete(ep.audioUrl);
-    this.downloadedUrls.set(new Set(urls));
+    const confirmed = await this.confirm.confirmDestructive(
+      this.translate.instant('downloads.remove.confirm', { title: ep.title }),
+      this.translate.instant('downloads.remove.action'),
+    );
+    if (!confirmed) return;
+    try {
+      await this.download.deleteDownload(ep);
+      const urls = this.downloadedUrls();
+      urls.delete(ep.audioUrl);
+      this.downloadedUrls.set(new Set(urls));
+    } catch {
+      this.toast.toast(this.translate.instant('downloads.remove.failed'), 'error');
+    }
   }
 
-  toggleSubscribe(event: Event): void {
+  async toggleSubscribe(event: Event): Promise<void> {
     event.stopPropagation();
     const p = this.podcast();
     if (!p) return;
     if (this.library.isSubscribed(p.id)) {
-      this.library.unsubscribe(p.id);
+      const confirmed = await this.confirm.confirmDestructive(
+        this.translate.instant('library.unsubscribe.confirm', { title: p.title }),
+        this.translate.instant('library.unsubscribe'),
+      );
+      if (confirmed) {
+        await this.library.unsubscribe(p.id);
+      }
     } else {
-      this.library.subscribe(p);
+      await this.library.subscribe(p);
     }
   }
 }

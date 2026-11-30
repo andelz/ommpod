@@ -11,8 +11,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--pod-gap);
-  padding: var(--pod-header-pad-v) var(--pod-header-pad-h);
+  gap: var(--omm-spacing-s);
+  padding: var(--omm-spacing-s) var(--omm-spacing);
   border-bottom: 1px solid var(--omm-outline-muted);
   flex-shrink: 0;
   height: var(--pod-header-height);
@@ -36,40 +36,38 @@
 }
 
 .pod-title {
-  font-size: var(--pod-font-size-s);
+  font-size: var(--omm-font-size-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .pod-author {
-  font-size: var(--pod-font-size-xs);
+  font-size: var(--omm-font-size-tiny);
 }
 
 .actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--pod-gap);
+  gap: var(--omm-spacing-s);
 
   button {
     flex-shrink: 0;
-    font-size: var(--pod-font-size-s);
-    opacity: 0.6;
-
-    &:hover {
-      opacity: 1;
-    }
   }
 }
 
 .status {
-  padding: 12px;
-  font-size: var(--pod-font-size-s);
+  padding: var(--omm-spacing-s) var(--omm-spacing);
+  font-size: var(--omm-font-size-muted);
 }
 
 .error {
-  opacity: 0.5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--omm-spacing-s);
+  color: var(--omm-color-error);
 }
 
 omm-list {

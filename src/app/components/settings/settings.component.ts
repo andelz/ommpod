@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Select, SelectOption, ThemeToggle, ThemeToggleLabels } from 'omm-ui';
+import { Select, SelectOption, ThemeToggle, ThemeToggleLabels, ToastService } from 'omm-ui';
 import { map } from 'rxjs';
 import { ImportResult, OpmlService } from '../../services/opml.service';
 import { StorageService, StorageUsage } from '../../services/storage.service';
@@ -10,6 +10,14 @@ import { InstallService } from '../../services/install.service';
 import { UpdateService } from '../../services/update.service';
 
 const THEME_KEYS = ['settings.theme.light', 'settings.theme.dark', 'settings.theme.system'];
+
+function toThemeLabels(dict: Record<string, string>): ThemeToggleLabels {
+  return {
+    light: dict['settings.theme.light'],
+    dark: dict['settings.theme.dark'],
+    system: dict['settings.theme.system'],
+  };
+}
 
 @Component({
   selector: 'app-settings',
@@ -23,6 +31,7 @@ export class SettingsComponent {
   private translate = inject(TranslateService);
   private storage = inject(StorageService);
   private opml = inject(OpmlService);
+  private toast = inject(ToastService);
   updateService = inject(UpdateService);
   installService = inject(InstallService);
 
@@ -30,7 +39,6 @@ export class SettingsComponent {
 
   importProgress = signal<{ done: number; total: number } | null>(null);
   importResult = signal<ImportResult | null>(null);
-  importError = signal(false);
 
   /** `null` while the initial check is in flight, so the UI can stay quiet. */
   persisted = this.storage.persisted;
@@ -45,17 +53,10 @@ export class SettingsComponent {
   /** `stream` re-emits both when the catalogue loads and when the language
    *  changes, so the toggle's labels stay correct without a manual refresh. */
   themeLabels = toSignal(
-    this.translate.stream(THEME_KEYS).pipe(
-      map((t): ThemeToggleLabels => {
-        const dict = t as Record<string, string>;
-        return {
-          light: dict['settings.theme.light'],
-          dark: dict['settings.theme.dark'],
-          system: dict['settings.theme.system'],
-        };
-      }),
-    ),
-    { initialValue: { light: 'Light', dark: 'Dark', system: 'System' } },
+    this.translate
+      .stream(THEME_KEYS)
+      .pipe(map((t) => toThemeLabels(t as Record<string, string>))),
+    { initialValue: toThemeLabels(this.translate.instant(THEME_KEYS) as Record<string, string>) },
   );
 
   constructor() {
@@ -86,15 +87,21 @@ export class SettingsComponent {
     input.value = ''; // let the same file be picked again
     if (!file) return;
     this.importResult.set(null);
-    this.importError.set(false);
     try {
       const xml = await file.text();
       this.importProgress.set({ done: 0, total: 0 });
-      this.importResult.set(
-        await this.opml.importOpml(xml, (done, total) => this.importProgress.set({ done, total })),
+      const result = await this.opml.importOpml(xml, (done, total) =>
+        this.importProgress.set({ done, total }),
       );
+      this.importResult.set(result);
+      if (result.failed.length) {
+        this.toast.toast(
+          this.translate.instant('settings.opml.failed', { titles: result.failed.join(', ') }),
+          'error',
+        );
+      }
     } catch {
-      this.importError.set(true);
+      this.toast.toast(this.translate.instant('settings.opml.invalid'), 'error');
     } finally {
       this.importProgress.set(null);
     }

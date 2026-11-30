@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, input, output, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
-import { DownloadIcon, LucideAngularModule, PlayIcon, Trash2Icon } from 'lucide-angular';
+import { CheckIcon, DownloadIcon, LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
 import { Episode } from '../../models/podcast.model';
 import { PlayerService } from '../../services/player.service';
 import { LibraryService } from '../../services/library.service';
@@ -34,6 +34,8 @@ export class EpisodeRowComponent {
 
   icons = {
     play: PlayIcon,
+    pause: PauseIcon,
+    done: CheckIcon,
     download: DownloadIcon,
     remove: Trash2Icon,
   };

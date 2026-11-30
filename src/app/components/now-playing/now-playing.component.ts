@@ -1,7 +1,8 @@
 import { CommonModule, Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { ButtonToggle, ButtonToggleOption } from 'omm-ui';
+import { LucideAngularModule, PauseIcon, PlayIcon, TextAlignStartIcon } from 'lucide-angular';
+import { ButtonToggle, ButtonToggleOption, Tooltip } from 'omm-ui';
 import { DurationPipe } from '../../pipes/duration.pipe';
 import { PlayerService } from '../../services/player.service';
 import { WakeSliderComponent } from '../wake-slider/wake-slider.component';
@@ -9,7 +10,7 @@ import { WakeSliderComponent } from '../wake-slider/wake-slider.component';
 @Component({
   selector: 'app-now-playing',
   standalone: true,
-  imports: [CommonModule, DurationPipe, TranslateModule, ButtonToggle, WakeSliderComponent],
+  imports: [CommonModule, DurationPipe, TranslateModule, ButtonToggle, LucideAngularModule, Tooltip, WakeSliderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './now-playing.component.html',
   styleUrl: './now-playing.component.scss',
@@ -27,6 +28,16 @@ export class NowPlayingComponent {
 
   private durationPipe = new DurationPipe();
   formatTime = (seconds: number): string => this.durationPipe.transform(seconds);
+
+  /** Skip steps in seconds, either side of the play button. */
+  readonly skipsBack = [30, 15];
+  readonly skipsFwd = [30, 60];
+
+  icons = {
+    play: PlayIcon,
+    pause: PauseIcon,
+    description: TextAlignStartIcon,
+  };
 
   goBack(): void {
     this.location.back();

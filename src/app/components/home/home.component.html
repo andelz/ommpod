@@ -1,7 +1,7 @@
 
 <h1>{{ 'home.label' | translate }}</h1>
 
-<main>
+<div class="feed">
   @if (!hasSubscriptions()) {
     <div class="welcome">
       <span>{{ 'home.welcome.title' | translate }}</span>
@@ -42,4 +42,4 @@
       </div>
     }
   }
-</main>
+</div>

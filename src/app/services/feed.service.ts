@@ -9,6 +9,8 @@ export interface FeedEntry {
   podcastArtworkUrl: string;
 }
 
+export type FeedError = '' | 'all' | 'partial';
+
 const MAX_FEED_ENTRIES = 12;
 const MEMORY_CACHE_TTL = 10 * 60 * 1000;
 
@@ -21,11 +23,13 @@ export class FeedService {
   entries = signal<FeedEntry[]>([]);
   loading = signal(false);
   refreshing = signal(false);
-  error = signal('');
+  /** Why the last refresh fell short: every feed failed, or only some. */
+  error = signal<FeedError>('');
 
   private cache: { key: string; data: FeedEntry[]; ts: number } | null = null;
 
-  async loadFeed(): Promise<void> {
+  /** `force` skips the in-memory cache, for a retry after a failure. */
+  async loadFeed(force = false): Promise<void> {
     const subs = this.library.subscriptions();
     if (subs.length === 0) {
       this.entries.set([]);
@@ -35,8 +39,9 @@ export class FeedService {
     const subsKey = subs.map(p => p.id).sort().join(',');
 
     // Fast path: in-memory cache
-    if (this.cache && this.cache.key === subsKey && Date.now() - this.cache.ts < MEMORY_CACHE_TTL) {
+    if (!force && this.cache && this.cache.key === subsKey && Date.now() - this.cache.ts < MEMORY_CACHE_TTL) {
       this.entries.set(this.cache.data);
+      this.error.set('');
       return;
     }
 
@@ -73,10 +78,23 @@ export class FeedService {
       );
 
       const fetched: FeedEntry[] = [];
+      let failed = 0;
       for (const result of results) {
         if (result.status === 'fulfilled') {
           fetched.push(...result.value);
+        } else {
+          failed++;
         }
+      }
+
+      // Nothing came back: keep whatever the cache showed, don't overwrite
+      // the caches with an empty feed, and let the screen offer a retry.
+      if (failed === results.length) {
+        this.error.set('all');
+        return;
+      }
+      if (failed > 0) {
+        this.error.set('partial');
       }
 
       let merged: FeedEntry[];
@@ -118,7 +136,7 @@ export class FeedService {
       }
     } catch {
       if (!cachedEntries) {
-        this.error.set('could not load feed');
+        this.error.set('all');
       }
     } finally {
       this.loading.set(false);
