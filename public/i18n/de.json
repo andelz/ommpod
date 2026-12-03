@@ -55,7 +55,6 @@
 	"player.play": "Abspielen",
 	"player.playback-rate": "Wiedergabegeschwindigkeit",
 	"player.seek": "Springen",
-	"player.seek-position": "{{current}} von {{total}}",
 	"player.skip-back": "{{s}}s zurückspringen",
 	"player.skip-fwd": "{{s}}s vorspringen",
 	"player.stop": "Wiedergabe beenden",

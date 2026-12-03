@@ -74,7 +74,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
     '[class.active]': 'active()',
     '[class.disabled]': 'disabled()',
     '[style.--wks-ratio]': 'ratio()',
-    '[style.--wks-rest.px]': 'rest',
+    '[style.--wks-rest.px]': 'restHeight()',
   },
 })
 export class WakeSliderComponent {
@@ -90,6 +90,8 @@ export class WakeSliderComponent {
   bars = input<number | 'auto'>('auto');
   /* how high the wake rises, 0..100 */
   wake = input(60);
+  /** Bar height at rest, px. The track reserves 2.6× this for the wake. */
+  restHeight = input(H);
   /** Show the reading beside the bars. */
   showValue = input(true);
   disabled = input(false);
@@ -102,7 +104,6 @@ export class WakeSliderComponent {
   /** Emits once a drag ends or a key is pressed: the value to apply. */
   committed = output<number>();
 
-  protected readonly rest = H;
   private track = viewChild.required<ElementRef<HTMLElement>>('track');
   private els = viewChildren<ElementRef<HTMLElement>>('bar');
 

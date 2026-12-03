@@ -6,11 +6,12 @@ import { LoaderCircleIcon, LucideAngularModule, PauseIcon, PlayIcon, XIcon } fro
 import { Tooltip } from 'omm-ui';
 import { PlayerService } from '../../services/player.service';
 import { DurationPipe } from '../../pipes/duration.pipe';
+import { WakeSliderComponent } from '../wake-slider/wake-slider.component';
 
 @Component({
   selector: 'app-player-bar',
   standalone: true,
-  imports: [CommonModule, DurationPipe, TranslateModule, LucideAngularModule, Tooltip],
+  imports: [CommonModule, DurationPipe, TranslateModule, LucideAngularModule, Tooltip, WakeSliderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './player-bar.component.html',
   styleUrl: './player-bar.component.scss',
@@ -30,9 +31,8 @@ export class PlayerBarComponent {
     this.router.navigate(['/now-playing']);
   }
 
-  onSeek(event: Event): void {
-    this.player.seek(Number((event.target as HTMLInputElement).value));
-  }
+  private durationPipe = new DurationPipe();
+  formatTime = (seconds: number): string => this.durationPipe.transform(seconds);
 
   skip(delta: number): void {
     this.player.seekRelative(delta);

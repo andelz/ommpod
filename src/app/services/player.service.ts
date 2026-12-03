@@ -13,6 +13,10 @@ export class PlayerService {
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
   private lastSavedTime = 0;
+  /** The episode whose source is loaded into `audio`. Differs from
+   *  `episode()` while a new episode's source is being fetched; events from
+   *  the old source in that window must not touch the new episode. */
+  private audioEpisodeId: string | null = null;
 
   episode = signal<Episode | null>(null);
   isPlaying = signal(false);
@@ -42,6 +46,7 @@ export class PlayerService {
 
   constructor() {
     this.audio.addEventListener('timeupdate', () => {
+      if (!this.isCurrentSource()) return;
       const t = this.audio.currentTime;
       this.currentTime.set(t);
       // Save progress every 5 seconds
@@ -54,6 +59,7 @@ export class PlayerService {
       }
     });
     this.audio.addEventListener('durationchange', () => {
+      if (!this.isCurrentSource()) return;
       this.duration.set(this.audio.duration || 0);
     });
     this.audio.addEventListener('ended', () => {
@@ -101,42 +107,54 @@ export class PlayerService {
       return;
     }
 
-    this.episode.set(episode);
-    this.loading.set(true);
-    this.lastSavedTime = 0;
-
-    const src = await this.downloadService.getPlaybackUrl(episode);
-    this.audio.src = src;
-    this.audio.playbackRate = this.playbackRate();
-    this.audio.load();
-
-    const savedTime = await this.libraryService.getProgress(episode.id);
-    if (savedTime > 0) {
-      this.audio.currentTime = savedTime;
+    if (await this.loadSource(episode)) {
+      await this.startPlayback();
     }
-
-    await this.startPlayback();
   }
 
   async loadEpisode(episode: Episode): Promise<void> {
     const current = this.episode();
     if (current?.id === episode.id) return;
 
+    if (await this.loadSource(episode)) {
+      this.loading.set(false);
+    }
+  }
+
+  /**
+   * Switches to `episode`: stops the old one, resets the position, loads the
+   * new source and restores its saved position. Resolves false when another
+   * episode was picked while this one was still loading.
+   */
+  private async loadSource(episode: Episode): Promise<boolean> {
+    this.audio.pause();
+    this.audioEpisodeId = null;
     this.episode.set(episode);
+    this.isPlaying.set(false);
+    this.currentTime.set(0);
+    this.duration.set(0);
     this.loading.set(true);
     this.lastSavedTime = 0;
 
     const src = await this.downloadService.getPlaybackUrl(episode);
+    if (this.episode()?.id !== episode.id) return false;
     this.audio.src = src;
     this.audio.playbackRate = this.playbackRate();
     this.audio.load();
+    this.audioEpisodeId = episode.id;
 
     const savedTime = await this.libraryService.getProgress(episode.id);
+    if (this.episode()?.id !== episode.id) return false;
     if (savedTime > 0) {
       this.audio.currentTime = savedTime;
+      this.currentTime.set(savedTime);
+      this.lastSavedTime = savedTime;
     }
+    return true;
+  }
 
-    this.loading.set(false);
+  private isCurrentSource(): boolean {
+    return this.audioEpisodeId !== null && this.audioEpisodeId === this.episode()?.id;
   }
 
   async togglePlay(): Promise<void> {
@@ -192,6 +210,7 @@ export class PlayerService {
   stop(): void {
     this.audio.pause();
     this.audio.src = '';
+    this.audioEpisodeId = null;
     this.episode.set(null);
     this.isPlaying.set(false);
     this.currentTime.set(0);

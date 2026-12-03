@@ -55,7 +55,6 @@
 	"player.play": "Play",
 	"player.playback-rate": "Playback rate",
 	"player.seek": "Seek",
-	"player.seek-position": "{{current}} of {{total}}",
 	"player.skip-back": "Skip back {{s}}s",
 	"player.skip-fwd": "Skip forward {{s}}s",
 	"player.stop": "Stop playback",

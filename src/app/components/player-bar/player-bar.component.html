@@ -1,15 +1,16 @@
 @if (player.episode(); as ep) {
   <div class="player-bar">
-    <input
+    <app-wake-slider
       class="seek"
-      type="range"
-      min="0"
-      step="1"
-      [max]="player.duration() || 0"
       [value]="player.currentTime()"
-      (input)="onSeek($event)"
-      [attr.aria-label]="'player.seek' | translate"
-      [attr.aria-valuetext]="'player.seek-position' | translate: { current: (player.currentTime() | duration), total: (player.duration() | duration) }"
+      [max]="player.duration()"
+      [keyStep]="5"
+      [restHeight]="8"
+      [showValue]="false"
+      [formatValue]="formatTime"
+      [disabled]="!player.duration()"
+      [ariaLabel]="'player.seek' | translate"
+      (committed)="player.seek($event)"
     />
 
     <div class="controls">

@@ -36,6 +36,10 @@ App exceptions:
 - **Now Playing transport.** Now Playing shows the full transport cluster (two skip-back
   steps, play/pause, two skip-forward steps), the playback-rate control and the seek bar
   together.
+- **Seek bars.** Now Playing and the mini player bar seek with the custom `app-wake-slider`
+  (a row of bars with a drag "wake", `src/app/components/wake-slider/`), not a native
+  `<input type="range">`. Keep it; it handles keyboard and the slider role itself. The mini
+  player bar uses shorter bars (`[restHeight]`).
 - **Inline row actions.** Episode rows and tiles carry their own play and
   download/remove buttons; podcast rows carry subscribe/unsubscribe.
 - **Home tile grid.** Home shows new episodes as a grid of artwork tiles.

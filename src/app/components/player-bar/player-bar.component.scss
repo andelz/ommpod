@@ -6,11 +6,10 @@
   border-width: 1px 0;
 }
 
-// Native range input: omm-ui styles it and brings keyboard seeking.
+// Bar slider along the top edge, inset to line up with the controls below.
+// The time readout sits in the controls row, so the slider shows none.
 .seek {
-  display: block;
-  width: 100%;
-  margin: 0;
+  padding: var(--omm-spacing-xs) var(--omm-spacing) 0;
 }
 
 .controls {
