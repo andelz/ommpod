@@ -30,7 +30,7 @@ The system SHALL let the user pick an OPML file and subscribe to every outline t
 - **THEN** that feed is counted as skipped and not added again
 
 ### Requirement: Imported podcasts match directory entries
-For each imported feed, the system SHALL search the directory by the outline's title and use the result whose feed URL matches, so the podcast is identical to one subscribed through search. If none matches or the search fails, the system SHALL build the podcast from the feed itself, with an identity derived from the feed URL.
+For each imported feed, the system SHALL search the directory by the outline's title and use the result whose feed URL matches, so the podcast is identical to one subscribed through search. If none matches or the search fails, the system SHALL build the podcast from the feed itself, or from the feed's Podcast Index entry when the feed cannot be read directly, with an identity derived from the feed URL.
 
 #### Scenario: Found in directory
 - **WHEN** a directory search for the outline title returns a podcast with the same normalized feed URL
@@ -38,13 +38,13 @@ For each imported feed, the system SHALL search the directory by the outline's t
 
 #### Scenario: Not in directory
 - **WHEN** no directory result matches
-- **THEN** title, author, artwork, genre and episode count are taken from the feed
+- **THEN** title, author, artwork, genre and episode count are taken from the feed, or from the Podcast Index when the feed cannot be read directly
 
 ### Requirement: Import progress and result
 While importing, the system SHALL show progress as completed versus total feeds and SHALL disable export and import. When done, it SHALL report how many feeds were added and skipped and list the titles that failed. Up to 4 feeds SHALL be resolved at the same time.
 
 #### Scenario: Partial failure
-- **WHEN** one of five new feeds is not found in the directory and its feed cannot be loaded or has no RSS channel
+- **WHEN** one of five new feeds is not found in the directory, and its feed cannot be loaded or has no RSS channel and the Podcast Index does not know it
 - **THEN** the result shows 4 added and names that outline's title
 
 #### Scenario: Unreachable feed found in the directory

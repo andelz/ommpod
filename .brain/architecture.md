@@ -23,7 +23,7 @@ A standalone Angular 20 podcast player PWA that searches iTunes for podcasts, ma
 | `PlayerBarComponent` | Mini player bar always visible at bottom |
 | `WakeSliderComponent` | Port of Bencho's MIT "Wake slider" (`app-wake-slider`): thumbless row of bars, fast drags leave a decaying wake; horizontal or vertical, value tooltip while dragging, `(committed)` on release; ignores `[value]` updates mid-drag. Used for seeking in `NowPlayingComponent` |
 | `PlayerService` | Central audio playback, media session integration, progress save every 5s |
-| `PodcastSearchService` | iTunes search API + RSS feed parsing with CORS proxy fallback chain |
+| `PodcastSearchService` | iTunes search API + feed loading: direct RSS first, Podcast Index (via `/api`) as fallback |
 | `LibraryService` | Subscriptions & playback progress in localStorage |
 | `DownloadService` | Service-worker-based episode caching with progress signals |
 | `HomeComponent` | Home screen — new episodes from subscribed podcasts |
@@ -40,7 +40,7 @@ A standalone Angular 20 podcast player PWA that searches iTunes for podcasts, ma
 - **Lazy routes** — all page components loaded via `loadComponent()`
 - **localStorage persistence** — subscriptions, playback progress, completed episodes, download metadata
 - **Service worker for downloads** — `audio-sw.js` registered by `DownloadService`; communicates via `MessageChannel` for download progress
-- **CORS proxy chain** — RSS fetching tries direct → corsproxy.io → allorigins as fallback
+- **Feed fallback** — feeds are fetched directly; ones the browser cannot read are looked up in the Podcast Index through the Netlify function `netlify/functions/podcast-index.mjs` (`/api/episodes`, `/api/podcast`), which holds the API secret (ADR-009)
 - **Lucide icons** — icon library via `lucide-angular`
 - **Layout design tokens** — CSS custom properties for sizes, touch targets, artwork dimensions; mobile overrides at `max-width: 480px`
 - **OnPush / signal-driven** — `ChangeDetectionStrategy.OnPush` on root; signals drive all reactive state

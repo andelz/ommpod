@@ -38,6 +38,13 @@ testem.log
 /typings
 __screenshots__/
 
+# Local secrets (Podcast Index credentials for `netlify dev`)
+.env
+.env.*
+
+# Netlify CLI state
+.netlify
+
 # System files
 .DS_Store
 Thumbs.db

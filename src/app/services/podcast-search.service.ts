@@ -41,40 +41,151 @@ export class PodcastSearchService {
   }
 
   async fetchEpisodes(podcast: Podcast): Promise<Episode[]> {
-    const xml = await fetchRssFeed(podcast.feedUrl);
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(xml, 'text/xml');
-    if (doc.querySelector('parsererror')) {
-      throw new Error('invalid feed xml');
-    }
-    const items = Array.from(doc.querySelectorAll('item'));
-    return items.slice(0, 50).map((item, i) => {
-      const enclosure = item.querySelector('enclosure');
-      const audioUrl = enclosure?.getAttribute('url') ?? '';
-      const durationStr = item.querySelector('duration')?.textContent ?? '0';
-      const duration = parseDuration(durationStr);
-      const pubDateStr = item.querySelector('pubDate')?.textContent ?? '';
-      const episodeArtwork =
+    const items = await loadFeedItems(podcast.feedUrl);
+    return items.map((item, i) => ({
+      id: `${podcast.id}-${i}`,
+      podcastId: podcast.id,
+      podcastTitle: podcast.title,
+      title: item.title ?? `Episode ${i + 1}`,
+      description: item.description,
+      audioUrl: item.audioUrl,
+      artworkUrl: item.artworkUrl || podcast.artworkUrl,
+      duration: item.duration,
+      pubDate: item.pubDate ?? new Date(),
+      downloaded: false,
+    })).filter(e => e.audioUrl);
+  }
+}
+
+const MAX_EPISODES = 50;
+const DIRECT_TIMEOUT = 8000;
+const INDEX_TIMEOUT = 10000;
+
+/** One feed item, whichever source it came from. */
+interface FeedItem {
+  /** Undefined when the item carries no title at all. */
+  title: string | undefined;
+  description: string;
+  audioUrl: string;
+  artworkUrl: string;
+  duration: number;
+  pubDate: Date | undefined;
+}
+
+/** What the feed says about itself, for podcasts no directory search turned up. */
+export interface FeedInfo {
+  title: string;
+  author: string;
+  artworkUrl: string;
+  genre: string;
+  episodeCount: number;
+}
+
+/**
+ * The feed itself comes first: it is the freshest source and costs nothing.
+ * Feeds the browser cannot read (no CORS headers, plain http on an https page)
+ * are looked up in the Podcast Index through the app's own `/api` endpoints.
+ */
+async function loadFeedItems(feedUrl: string): Promise<FeedItem[]> {
+  try {
+    return parseRssItems(await fetchRssFeed(feedUrl));
+  } catch {
+    const { episodes } = await fetchFromIndex<{ episodes: IndexedEpisode[] }>('episodes', feedUrl);
+    return episodes.slice(0, MAX_EPISODES).map(e => ({
+      title: e.title?.trim(),
+      description: e.description.trim(),
+      audioUrl: e.audioUrl,
+      artworkUrl: e.image,
+      duration: e.duration,
+      pubDate: e.published ? new Date(e.published * 1000) : undefined,
+    }));
+  }
+}
+
+export async function loadFeedInfo(feedUrl: string): Promise<FeedInfo> {
+  try {
+    return parseRssChannel(await fetchRssFeed(feedUrl));
+  } catch {
+    return fetchFromIndex<FeedInfo>('podcast', feedUrl);
+  }
+}
+
+/** Shape of `/api/episodes`, see netlify/functions/podcast-index.mjs. */
+interface IndexedEpisode {
+  title: string | null;
+  description: string;
+  audioUrl: string;
+  duration: number;
+  /** Unix seconds. */
+  published: number | null;
+  image: string;
+}
+
+async function fetchFromIndex<T>(endpoint: 'episodes' | 'podcast', feedUrl: string): Promise<T> {
+  try {
+    const res = await fetch(
+      `/api/${endpoint}?url=${encodeURIComponent(feedUrl)}`,
+      { signal: AbortSignal.timeout(INDEX_TIMEOUT) }
+    );
+    if (res.ok) return await res.json() as T;
+  } catch { /* fall through */ }
+  throw new Error('could not load feed');
+}
+
+/** Works only where the feed's server allows cross-origin reads. */
+async function fetchRssFeed(feedUrl: string): Promise<string> {
+  const res = await fetch(feedUrl, { signal: AbortSignal.timeout(DIRECT_TIMEOUT) });
+  if (!res.ok) throw new Error('could not load feed');
+  const text = await res.text();
+  if (!text.includes('<rss') && !text.includes('<feed')) throw new Error('could not load feed');
+  return text;
+}
+
+function parseXml(xml: string): Document {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('invalid feed xml');
+  return doc;
+}
+
+const ITUNES_NS = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
+const MEDIA_NS = 'http://search.yahoo.com/mrss/';
+
+function parseRssItems(xml: string): FeedItem[] {
+  const items = Array.from(parseXml(xml).querySelectorAll('item'));
+  return items.slice(0, MAX_EPISODES).map(item => {
+    const pubDateStr = item.querySelector('pubDate')?.textContent ?? '';
+    return {
+      title: item.querySelector('title')?.textContent?.trim(),
+      description: item.querySelector('description')?.textContent?.trim() ?? '',
+      audioUrl: item.querySelector('enclosure')?.getAttribute('url') ?? '',
+      artworkUrl:
         item.querySelector('image')?.getAttribute('href') ??
         item.querySelector('image href')?.textContent ??
-        item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd', 'image')[0]?.getAttribute('href') ??
-        item.getElementsByTagNameNS('http://search.yahoo.com/mrss/', 'content')[0]?.getAttribute('url') ??
-        item.getElementsByTagNameNS('http://search.yahoo.com/mrss/', 'thumbnail')[0]?.getAttribute('url') ??
-        '';
-      return {
-        id: `${podcast.id}-${i}`,
-        podcastId: podcast.id,
-        podcastTitle: podcast.title,
-        title: item.querySelector('title')?.textContent?.trim() ?? `Episode ${i + 1}`,
-        description: item.querySelector('description')?.textContent?.trim() ?? '',
-        audioUrl,
-        artworkUrl: episodeArtwork || podcast.artworkUrl,
-        duration,
-        pubDate: pubDateStr ? new Date(pubDateStr) : new Date(),
-        downloaded: false,
-      };
-    }).filter(e => e.audioUrl);
-  }
+        item.getElementsByTagNameNS(ITUNES_NS, 'image')[0]?.getAttribute('href') ??
+        item.getElementsByTagNameNS(MEDIA_NS, 'content')[0]?.getAttribute('url') ??
+        item.getElementsByTagNameNS(MEDIA_NS, 'thumbnail')[0]?.getAttribute('url') ??
+        '',
+      duration: parseDuration(item.querySelector('duration')?.textContent ?? '0'),
+      pubDate: pubDateStr ? new Date(pubDateStr) : undefined,
+    };
+  });
+}
+
+function parseRssChannel(xml: string): FeedInfo {
+  const channel = parseXml(xml).querySelector('channel');
+  if (!channel) throw new Error('invalid feed xml');
+  const direct = (name: string) =>
+    Array.from(channel.children).find(c => c.localName === name && !c.namespaceURI?.includes('itunes'));
+  return {
+    title: direct('title')?.textContent?.trim() ?? '',
+    author: channel.getElementsByTagNameNS(ITUNES_NS, 'author')[0]?.textContent?.trim() ?? '',
+    artworkUrl:
+      channel.getElementsByTagNameNS(ITUNES_NS, 'image')[0]?.getAttribute('href') ??
+      direct('image')?.querySelector('url')?.textContent?.trim() ??
+      '',
+    genre: channel.getElementsByTagNameNS(ITUNES_NS, 'category')[0]?.getAttribute('text') ?? '',
+    episodeCount: channel.querySelectorAll('item').length,
+  };
 }
 
 function parseDuration(s: string): number {
@@ -83,38 +194,4 @@ function parseDuration(s: string): number {
   if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
   if (parts.length === 2) return parts[0] * 60 + parts[1];
   return Number(s) || 0;
-}
-
-export async function fetchRssFeed(feedUrl: string): Promise<string> {
-  // 1. Try direct fetch (works if the feed has CORS headers)
-  try {
-    const res = await fetch(feedUrl, { signal: AbortSignal.timeout(8000) });
-    if (res.ok) {
-      const text = await res.text();
-      if (text.includes('<rss') || text.includes('<feed')) return text;
-    }
-  } catch { /* fall through */ }
-
-  // 2. corsproxy.io
-  try {
-    const res = await fetch(
-      `https://corsproxy.io/?url=${encodeURIComponent(feedUrl)}`,
-      { signal: AbortSignal.timeout(10000) }
-    );
-    if (res.ok) return res.text();
-  } catch { /* fall through */ }
-
-  // 3. allorigins (json wrapper)
-  try {
-    const res = await fetch(
-      `https://api.allorigins.win/get?url=${encodeURIComponent(feedUrl)}`,
-      { signal: AbortSignal.timeout(10000) }
-    );
-    if (res.ok) {
-      const data = await res.json();
-      if (data.contents) return data.contents as string;
-    }
-  } catch { /* fall through */ }
-
-  throw new Error('could not load feed');
 }

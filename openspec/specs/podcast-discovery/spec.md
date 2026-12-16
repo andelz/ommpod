@@ -68,18 +68,26 @@ Opening a podcast from search results or the library SHALL show its episodes, lo
 - **THEN** the episode is loaded into the player without starting playback and the full player opens
 
 ### Requirement: Feed retrieval with fallbacks
-The system SHALL fetch a podcast feed directly first and, if that fails or does not return RSS/Atom content, retry through public CORS proxies in a fixed order (corsproxy.io, then allorigins). The first proxy that answers successfully (for allorigins: with non-empty contents) SHALL be used without checking that it is RSS/Atom content; later proxies SHALL NOT be tried even if that content fails to parse. If all attempts fail, loading SHALL fail with an error.
+The system SHALL fetch a podcast feed directly first. If that fails or does not yield well-formed RSS/Atom content, the system SHALL look the feed up by its URL in the Podcast Index through the app's own server endpoint and take the episodes from there. The Podcast Index credentials SHALL stay on the server. If the index does not know the feed either, or the endpoint is unavailable, loading SHALL fail with an error.
 
 #### Scenario: Feed without CORS headers
 - **WHEN** the direct request to a feed is blocked by the browser
-- **THEN** the system retries through a CORS proxy and shows the episodes if the proxy succeeds
+- **THEN** the system looks the feed up in the Podcast Index and shows the episodes it returns
+
+#### Scenario: Feed served over plain http
+- **WHEN** the feed URL is an `http` address and the app runs on `https`
+- **THEN** the browser blocks the direct request and the episodes come from the Podcast Index
+
+#### Scenario: Feed listed under the other scheme
+- **WHEN** the Podcast Index does not know the feed URL as given, but knows it with `http` and `https` swapped
+- **THEN** the episodes of that entry are shown
 
 #### Scenario: All sources fail
-- **WHEN** the direct request and every proxy fail
+- **WHEN** the direct request fails and the Podcast Index does not know the feed
 - **THEN** the episode list shows an error state
 
 ### Requirement: Episode extraction
-The system SHALL read at most the first 50 items of a feed and SHALL keep only items whose enclosure has a URL; the enclosure's media type is not checked. A feed that is not well-formed XML SHALL fail to load. Only RSS items are read, so an Atom feed loads with no episodes.
+The system SHALL read at most the first 50 items of a feed, or the 50 newest episodes the Podcast Index returns, and SHALL keep only items whose enclosure has a URL; the enclosure's media type is not checked. When the feed is read directly, only RSS items are read, so an Atom feed loads with no episodes.
 
 #### Scenario: Item without enclosure
 - **WHEN** a feed item has no enclosure URL

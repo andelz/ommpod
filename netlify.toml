@@ -12,3 +12,14 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+# Feed lookups for feeds the browser cannot read: netlify/functions/podcast-index.mjs,
+# served at /api/episodes and /api/podcast. It needs PODCASTINDEX_KEY and
+# PODCASTINDEX_SECRET, set in the Netlify UI (scope: Functions), never in this file.
+#
+# `netlify dev` runs the app and the function together on http://localhost:8888
+# and reads the two variables from a local .env file.
+[dev]
+  command = "npm start"
+  targetPort = 4711
+  framework = "#custom"

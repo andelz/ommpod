@@ -52,4 +52,10 @@ Architectural decisions and rationale. Each entry: **date · decision · why**.
 **Why:** Home should answer "what's new in what I follow?" Recommendations made it a second, noisier browse surface competing with `/search`, and the genre-search heuristic behind them was weak. The service had already been orphaned — no component, route, or i18n key referenced it.
 **Consequence:** Finding new podcasts is `/search` only. `PodcastSearchService` stays — `SearchComponent`, `EpisodeListComponent`, and `FeedService` all use it.
 
+## ADR-009 · Podcast Index behind a Netlify function replaces the public CORS proxies
+**Date:** 2026-12-16
+**Decision:** Feed loading is direct fetch first, then a lookup in the Podcast Index through the app's own Netlify function (`netlify/functions/podcast-index.mjs`, `/api/episodes` and `/api/podcast`). corsproxy.io and allorigins are gone. Supersedes ADR-004.
+**Why:** corsproxy.io started answering every request with 401 (API key required) and allorigins timed out, so every feed without CORS headers failed. The Podcast Index signs requests with a secret, which cannot ship in the browser bundle, hence the function.
+**Consequence:** The app has a small server part and softens ADR-002's "no backend": the deploy needs `PODCASTINDEX_KEY` and `PODCASTINDEX_SECRET`, and local work on blocked feeds needs `netlify dev`. Direct stays first on purpose: it is the freshest source, and episode identity is still position-based, so a podcast should keep one source (the index lists newest first and may lag the feed). Revisit the order once `stable-episode-identity` has landed. Feeds that are both unreadable by the browser and missing from the index (private feeds) fail.
+
 <!-- Add new decisions below -->

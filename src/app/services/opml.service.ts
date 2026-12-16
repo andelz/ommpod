@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Podcast } from '../models/podcast.model';
 import { LibraryService, feedKey } from './library.service';
-import { PodcastSearchService, fetchRssFeed } from './podcast-search.service';
+import { PodcastSearchService, loadFeedInfo } from './podcast-search.service';
 
 export interface OpmlEntry {
   title: string;
@@ -15,7 +15,7 @@ export interface ImportResult {
   failed: string[];
 }
 
-/** Parallel feed lookups; enough to be quick, few enough not to trip the CORS proxies. */
+/** Parallel feed lookups; enough to be quick, few enough not to trip the directory's rate limit. */
 const CONCURRENCY = 4;
 
 @Injectable({ providedIn: 'root' })
@@ -108,23 +108,12 @@ ${outlines}
   }
 
   private async fromFeed(entry: OpmlEntry): Promise<Podcast> {
-    const doc = new DOMParser().parseFromString(await fetchRssFeed(entry.feedUrl), 'text/xml');
-    const channel = doc.querySelector('channel');
-    if (doc.querySelector('parsererror') || !channel) throw new Error('invalid feed xml');
-    const itunes = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
-    const direct = (name: string) =>
-      Array.from(channel.children).find(c => c.localName === name && !c.namespaceURI?.includes('itunes'));
+    const info = await loadFeedInfo(entry.feedUrl);
     return {
+      ...info,
       id: `feed-${hash(entry.feedUrl)}`,
-      title: direct('title')?.textContent?.trim() || entry.title,
-      author: channel.getElementsByTagNameNS(itunes, 'author')[0]?.textContent?.trim() ?? '',
+      title: info.title || entry.title,
       feedUrl: entry.feedUrl,
-      artworkUrl:
-        channel.getElementsByTagNameNS(itunes, 'image')[0]?.getAttribute('href') ??
-        direct('image')?.querySelector('url')?.textContent?.trim() ??
-        '',
-      genre: channel.getElementsByTagNameNS(itunes, 'category')[0]?.getAttribute('text') ?? '',
-      episodeCount: channel.querySelectorAll('item').length,
     };
   }
 }
