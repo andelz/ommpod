@@ -2,7 +2,7 @@
 
 ## 1. Stable identity
 
-- [ ] 1.1 Add `guid` to `FeedItem` and `IndexedEpisode`, and fill it from the feed's `<guid>` and from the `guid` of `/api/episodes`. Derive episode IDs as `<podcastId>|g:<guid>`, falling back to `<podcastId>|u:<audioUrl>` for a missing or empty GUID and for every item whose GUID is repeated within the load. Keep only the first of items that still share an ID. Return each episode's original item index (`legacyIndex`) alongside it, without exposing it on the stored `Episode`. Verify by extending `podcast-search.service.spec.ts` to cover: GUID, missing GUID, empty GUID, repeated GUID (same IDs in either order), the same item twice, the same GUID in two podcasts, the same episodes from the feed and from the index in a different order getting the same IDs, and a new item at the top leaving older IDs unchanged.
+- [x] 1.1 Add `guid` to `FeedItem` and `IndexedEpisode`, and fill it from the feed's `<guid>` and from the `guid` of `/api/episodes`. Derive episode IDs as `<podcastId>|g:<guid>`, falling back to `<podcastId>|u:<audioUrl>` for a missing or empty GUID and for every item whose GUID is repeated within the load. Keep only the first of items that still share an ID. Return each episode's original item index (`legacyIndex`) alongside it, without exposing it on the stored `Episode`. Verify by extending `podcast-search.service.spec.ts` to cover: GUID, missing GUID, empty GUID, repeated GUID (same IDs in either order), the same item twice, the same GUID in two podcasts, the same episodes from the feed and from the index in a different order getting the same IDs, and a new item at the top leaving older IDs unchanged.
 
 ## 2. Storage and migration
 

@@ -42,19 +42,64 @@ export class PodcastSearchService {
 
   async fetchEpisodes(podcast: Podcast): Promise<Episode[]> {
     const items = await loadFeedItems(podcast.feedUrl);
-    return items.map((item, i) => ({
-      id: `${podcast.id}-${i}`,
-      podcastId: podcast.id,
-      podcastTitle: podcast.title,
-      title: item.title ?? `Episode ${i + 1}`,
-      description: item.description,
-      audioUrl: item.audioUrl,
-      artworkUrl: item.artworkUrl || podcast.artworkUrl,
-      duration: item.duration,
-      pubDate: item.pubDate ?? new Date(),
-      downloaded: false,
-    })).filter(e => e.audioUrl);
+    return identifyEpisodes(podcast, items).map(e => e.episode);
   }
+}
+
+/** An episode together with the place it had in the source that answered. */
+export interface IdentifiedEpisode {
+  episode: Episode;
+  /** Index among all items of the load, which is what episode IDs were built
+   *  from before they became stable. Only the carry-over needs it. */
+  legacyIndex: number;
+}
+
+/**
+ * The only place that builds episode IDs. An ID comes from the item's own
+ * `guid`, or from its audio URL when the `guid` is missing or not unique in
+ * the load, so it depends neither on the position nor on the source. The `|`
+ * keeps it apart from the old `<podcastId>-<index>` IDs.
+ */
+function identifyEpisodes(podcast: Podcast, items: FeedItem[]): IdentifiedEpisode[] {
+  const playable = items
+    .map((item, legacyIndex) => ({ item, legacyIndex }))
+    .filter(({ item }) => item.audioUrl);
+
+  const guidCount = new Map<string, number>();
+  for (const { item } of playable) {
+    guidCount.set(item.guid, (guidCount.get(item.guid) ?? 0) + 1);
+  }
+
+  const seen = new Set<string>();
+  const result: IdentifiedEpisode[] = [];
+  for (const { item, legacyIndex } of playable) {
+    const id = item.guid && guidCount.get(item.guid) === 1
+      ? `${podcast.id}|g:${item.guid}`
+      : audioUrlId(podcast.id, item.audioUrl);
+    if (seen.has(id)) continue; // the same audio listed twice
+    seen.add(id);
+    result.push({
+      legacyIndex,
+      episode: {
+        id,
+        podcastId: podcast.id,
+        podcastTitle: podcast.title,
+        title: item.title ?? `Episode ${legacyIndex + 1}`,
+        description: item.description,
+        audioUrl: item.audioUrl,
+        artworkUrl: item.artworkUrl || podcast.artworkUrl,
+        duration: item.duration,
+        pubDate: item.pubDate ?? new Date(),
+        downloaded: false,
+      },
+    });
+  }
+  return result;
+}
+
+/** The ID of an episode that has no usable `guid`. */
+export function audioUrlId(podcastId: string, audioUrl: string): string {
+  return `${podcastId}|u:${audioUrl}`;
 }
 
 const MAX_EPISODES = 50;
@@ -63,6 +108,8 @@ const INDEX_TIMEOUT = 10000;
 
 /** One feed item, whichever source it came from. */
 interface FeedItem {
+  /** The item's own identifier, trimmed. Empty when it has none. */
+  guid: string;
   /** Undefined when the item carries no title at all. */
   title: string | undefined;
   description: string;
@@ -92,6 +139,7 @@ async function loadFeedItems(feedUrl: string): Promise<FeedItem[]> {
   } catch {
     const { episodes } = await fetchFromIndex<{ episodes: IndexedEpisode[] }>('episodes', feedUrl);
     return episodes.slice(0, MAX_EPISODES).map(e => ({
+      guid: e.guid?.trim() ?? '',
       title: e.title?.trim(),
       description: e.description.trim(),
       audioUrl: e.audioUrl,
@@ -112,6 +160,8 @@ export async function loadFeedInfo(feedUrl: string): Promise<FeedInfo> {
 
 /** Shape of `/api/episodes`, see netlify/functions/podcast-index.mjs. */
 interface IndexedEpisode {
+  /** Empty when the feed item has none. */
+  guid?: string;
   title: string | null;
   description: string;
   audioUrl: string;
@@ -155,6 +205,7 @@ function parseRssItems(xml: string): FeedItem[] {
   return items.slice(0, MAX_EPISODES).map(item => {
     const pubDateStr = item.querySelector('pubDate')?.textContent ?? '';
     return {
+      guid: item.querySelector('guid')?.textContent?.trim() ?? '',
       title: item.querySelector('title')?.textContent?.trim(),
       description: item.querySelector('description')?.textContent?.trim() ?? '',
       audioUrl: item.querySelector('enclosure')?.getAttribute('url') ?? '',
