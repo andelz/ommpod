@@ -32,14 +32,14 @@ Read `node_modules/omm-ui/AGENTS.md` first.
 
 ## 5. Integration
 
-- [ ] 5.1 Run `ng test` and `ng build`, and verify both succeed with no new warnings.
+- [x] 5.1 Run `ng test` and `ng build`, and verify both succeed with no new warnings.
 - [ ] 5.2 **Release gate, needs the user.** On a real Android phone with the installed production build, verify:
   - three downloads play through while locked and in flight mode
   - Bluetooth headphones put in their case pause the episode, and reconnecting them does not resume it
   - lock-screen play, pause, -15 and +30 work
   - a phone call pauses the episode and the controls show it
   - ending the app from the app switcher brings the episode back paused at its position
-- [ ] 5.3 Run `openspec validate minimal-phone-player --strict` and verify it passes.
+- [x] 5.3 Run `openspec validate minimal-phone-player --strict` and verify it passes.
 
 ## Workflow follow-up
 

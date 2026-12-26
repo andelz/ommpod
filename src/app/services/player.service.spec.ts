@@ -342,6 +342,25 @@ describe('PlayerService', () => {
     });
   });
 
+  it('still plays when nothing can be stored', async () => {
+    audio().pause();
+    TestBed.resetTestingModule();
+    spyOn(console, 'warn');
+    const refuse = () => Promise.reject(new Error('no storage'));
+    TestBed.configureTestingModule({
+      providers: [...provideTesting(), {
+        provide: PersistenceService,
+        useValue: new Proxy({}, { get: (_, name) => (name === 'ngOnDestroy' ? undefined : refuse) }),
+      }],
+    });
+    player = TestBed.inject(PlayerService);
+    audio().muted = true;
+    await until(() => player.ready(), 'the player');
+    await playing(episode('a'));
+    audio().pause();
+    await until(() => !player.isPlaying(), 'the pause');
+  });
+
   it('keeps playing and saving under the new id after the carry-over', async () => {
     await playing(episode('p1-0'));
     player.applyIdMap(new Map([['p1-0', 'p1|g:x']]));

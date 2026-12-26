@@ -32,7 +32,10 @@
   touch-action: none;
 }
 
+// The row under the finger is a popover, which omm-ui sets in the data font.
 .cdk-drag-preview {
+  overflow: hidden;
+  font-family: var(--omm-font-family);
   background: var(--omm-pane-surface);
   border: 1px solid var(--omm-pane-surface-outline);
 }

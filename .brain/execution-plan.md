@@ -32,7 +32,7 @@ Implements two OpenSpec changes, in this order. Their `tasks.md` files are the c
 - [x] E. Queue order, automatic removal, honest download failures in `sw.js` and `DownloadService` (minimal 2.2-2.4)
 - [x] F. Screens, texts in both languages, `CLAUDE.md` exceptions (minimal 3.1-3.4)
 - [x] G. Update banner and offline check (minimal 4.1)
-- [ ] H. Browser check of the production build in headless Chrome, with a local server for test feeds and audio: upgrade from a `master` build, new episode published, download, queue offline, failed downloads, restore, reorder, screenshots at phone size in light and dark (stable 4.2-4.3)
+- [x] H. Browser check of the production build in headless Chrome, with a local server for test feeds and audio: upgrade from a `master` build, new episode published, download, queue offline, failed downloads, restore, reorder, screenshots at phone size in light and dark (stable 4.2-4.3)
 - [ ] I. Full tests, build, `openspec validate --all --strict`, review of the whole diff, then update `.brain/` and write `handoff.md`
 
 ### Needs the user afterwards

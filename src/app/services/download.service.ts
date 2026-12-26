@@ -41,12 +41,12 @@ export class DownloadService {
   downloadedEpisodes = signal<Episode[]>([]);
 
   private swReady: Promise<ServiceWorker | null>;
-  /** Resolves once the stored list has been read. */
+  /** Resolves once the stored list has been read. Never rejects. */
   readonly loaded: Promise<void>;
 
   constructor() {
     this.swReady = this.resolveSW();
-    this.loaded = this.init();
+    this.loaded = this.init().catch(err => console.warn('Could not read the downloads:', err));
     void this.loaded.then(() => this.reconcile());
   }
 

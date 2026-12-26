@@ -15,7 +15,8 @@
   outline: 1px solid var(--omm-overlay-weak);
 
 
-  grid-template-columns: 1fr;
+  // Not plain 1fr: that would grow with large text, past the screen.
+  grid-template-columns: minmax(0, 1fr);
   // The banner row collapses to nothing when no banner is shown.
   grid-template-rows: auto auto 1fr auto auto;
   grid-template-areas:

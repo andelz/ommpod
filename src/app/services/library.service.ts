@@ -14,11 +14,15 @@ export class LibraryService {
   /** Saved positions in seconds. Kept in memory because the player must not
    *  wait for storage when it moves on to the next episode in the background. */
   private positions = signal<ReadonlyMap<string, number>>(new Map());
-  /** Resolves once the stored data has been read. */
+  /** Resolves once the stored data has been read. Never rejects: without
+   *  storage the app starts empty, but can still play. */
   readonly loaded: Promise<void>;
 
   constructor() {
-    this.loaded = this.init();
+    this.loaded = this.init().catch(err => {
+      console.warn('Could not read the library:', err);
+      this.ready.set(true);
+    });
   }
 
   private async init(): Promise<void> {

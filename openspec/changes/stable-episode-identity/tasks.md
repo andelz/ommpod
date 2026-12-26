@@ -33,13 +33,13 @@
 ## 4. Integration
 
 - [x] 4.1 Run `ng test` and `ng build`, and verify both succeed with no new warnings.
-- [ ] 4.2 Upgrade check against a production build served locally:
+- [x] 4.2 Upgrade check against a production build served locally:
   - with the current `master` build, subscribe to a podcast, save progress on its third episode, complete its second, and download its first
   - switch to this change's build and reload
   - verify the episode list shows the same progress, completion and download as before; home loads fresh once and its tiles show the same state; Downloads still plays the episode offline and resumes at the saved position
-- [ ] 4.3 Simulate a new publication. Serve a copy of a feed with one extra item added at the top, through a local feed URL subscribed via OPML. Verify that progress, the completed mark and the downloaded state stay on the same episodes in the episode list and on home (listening-progress, "Completed mark shifts" and "Home after a new episode").
+- [x] 4.3 Simulate a new publication. Serve a copy of a feed with one extra item added at the top, through a local feed URL subscribed via OPML. Verify that progress, the completed mark and the downloaded state stay on the same episodes in the episode list and on home (listening-progress, "Completed mark shifts" and "Home after a new episode").
 - [ ] 4.4 Under `netlify dev`, load at least three real podcasts from both the feed and `/api/episodes`, and verify that shared episodes get the same IDs. If the index changes GUIDs, stop and revise design.md (Both sources go through the same derivation).
-- [ ] 4.5 Run `openspec validate stable-episode-identity --strict` and verify it passes.
+- [x] 4.5 Run `openspec validate stable-episode-identity --strict` and verify it passes.
 
 ## Workflow follow-up
 
