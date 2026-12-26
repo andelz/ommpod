@@ -1,9 +1,36 @@
-import { Injectable } from '@angular/core';
-import { openDB, IDBPDatabase } from 'idb';
-import { Podcast, Episode } from '../models/podcast.model';
+import { inject, Injectable, InjectionToken } from '@angular/core';
+import { openDB, IDBPDatabase, IDBPTransaction } from 'idb';
+import { audioUrlId, Podcast, Episode } from '../models/podcast.model';
 
-const DB_NAME = 'pod-db';
-const DB_VERSION = 2;
+/** Overridden in tests, so that they never touch each other's data. */
+export const DB_NAME = new InjectionToken<string>('DB_NAME', { factory: () => 'pod-db' });
+
+/**
+ * 3: `migrations` store, home list discarded once (stable episode identity).
+ *
+ * An older build cannot open a newer database, so never go back: fix forward.
+ */
+const DB_VERSION = 3;
+
+/** What the carry-over needs to know about a loaded episode. */
+export interface CarryOverEpisode {
+  id: string;
+  audioUrl: string;
+  /** The index its old, position-based ID was built from. */
+  legacyIndex: number;
+}
+
+/**
+ * Old episode ID to new one, per kind of record. The two can disagree: an old
+ * ID names a position, and a download may have been stored when another episode
+ * held that position.
+ */
+export interface CarryOverMaps {
+  /** Saved positions and completion marks, matched by position. */
+  positions: Map<string, string>;
+  /** Download records, matched by audio URL. */
+  downloads: Map<string, string>;
+}
 
 interface ProgressEntry {
   episodeId: string;
@@ -28,8 +55,8 @@ export class PersistenceService {
   private db: Promise<IDBPDatabase>;
 
   constructor() {
-    this.db = openDB(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+    this.db = openDB(inject(DB_NAME), DB_VERSION, {
+      async upgrade(db, oldVersion, _newVersion, tx) {
         if (!db.objectStoreNames.contains('subscriptions')) {
           db.createObjectStore('subscriptions', { keyPath: 'id' });
         }
@@ -44,6 +71,13 @@ export class PersistenceService {
         }
         if (!db.objectStoreNames.contains('feed-cache')) {
           db.createObjectStore('feed-cache', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('migrations')) {
+          db.createObjectStore('migrations', { keyPath: 'podcastId' });
+        }
+        // The stored home list embeds position-based episode IDs.
+        if (oldVersion > 0 && oldVersion < 3) {
+          await tx.objectStore('feed-cache').clear();
         }
       },
     });
@@ -144,6 +178,69 @@ export class PersistenceService {
 
   async deleteDownloadMeta(episodeId: string): Promise<void> {
     await (await this.db).delete('downloads', episodeId);
+  }
+
+  // ── Carry-over to stable episode IDs ──
+
+  /**
+   * Moves a podcast's records from position-based IDs (`<podcastId>-<n>`) to
+   * the stable IDs of `episodes`, once per podcast. Resolves `null` when that
+   * has already happened. All or nothing: a failure leaves no marker, so the
+   * next load tries again.
+   */
+  async carryOver(podcastId: string, episodes: CarryOverEpisode[]): Promise<CarryOverMaps | null> {
+    const db = await this.db;
+    const tx = db.transaction(['progress', 'completed', 'downloads', 'migrations'], 'readwrite');
+    try {
+      const maps = await this.carryOverIn(tx, podcastId, episodes);
+      await tx.done;
+      return maps;
+    } catch (err) {
+      tx.done.catch(() => undefined); // reported through `err`
+      try {
+        tx.abort();
+      } catch { /* already aborted */ }
+      throw err;
+    }
+  }
+
+  private async carryOverIn(
+    tx: IDBPTransaction<unknown, string[], 'readwrite'>,
+    podcastId: string,
+    episodes: CarryOverEpisode[],
+  ): Promise<CarryOverMaps | null> {
+    if (await tx.objectStore('migrations').get(podcastId)) return null;
+
+    const prefix = `${podcastId}-`;
+    const isOldId = (id: string) => id.startsWith(prefix) && /^\d+$/.test(id.slice(prefix.length));
+    const byPosition = new Map(episodes.map(e => [`${prefix}${e.legacyIndex}`, e.id]));
+    const byUrl = new Map(episodes.map(e => [e.audioUrl, e.id]));
+    const maps: CarryOverMaps = { positions: new Map(), downloads: new Map() };
+
+    for (const name of ['progress', 'completed'] as const) {
+      const store = tx.objectStore(name);
+      for (const record of await store.getAll() as { episodeId: string }[]) {
+        if (!isOldId(record.episodeId)) continue;
+        await store.delete(record.episodeId);
+        const id = byPosition.get(record.episodeId);
+        if (!id) continue;
+        maps.positions.set(record.episodeId, id);
+        // A record under the new ID is newer than anything carried over.
+        if (!(await store.get(id))) await store.put({ ...record, episodeId: id });
+      }
+    }
+
+    const downloads = tx.objectStore('downloads');
+    for (const record of await downloads.getAll() as Episode[]) {
+      if (record.podcastId !== podcastId || !isOldId(record.id)) continue;
+      const id = byUrl.get(record.audioUrl) ?? audioUrlId(podcastId, record.audioUrl);
+      maps.downloads.set(record.id, id);
+      await downloads.delete(record.id);
+      await downloads.put({ ...record, id });
+    }
+
+    await tx.objectStore('migrations').put({ podcastId, migratedAt: Date.now() });
+    return maps;
   }
 
   // ── Feed cache ──

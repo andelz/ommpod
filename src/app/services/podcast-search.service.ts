@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { Podcast, Episode } from '../models/podcast.model';
+import { audioUrlId, Podcast, Episode } from '../models/podcast.model';
+import { CarryOverService } from './carry-over.service';
 
 interface ItunesResult {
   collectionId: number;
@@ -21,6 +22,7 @@ interface ItunesResponse {
 @Injectable({ providedIn: 'root' })
 export class PodcastSearchService {
   private http = inject(HttpClient);
+  private carryOver = inject(CarryOverService);
 
   search(term: string): Observable<Podcast[]> {
     const url = `https://itunes.apple.com/search?media=podcast&term=${encodeURIComponent(term)}&limit=20`;
@@ -42,12 +44,17 @@ export class PodcastSearchService {
 
   async fetchEpisodes(podcast: Podcast): Promise<Episode[]> {
     const items = await loadFeedItems(podcast.feedUrl);
-    return identifyEpisodes(podcast, items).map(e => e.episode);
+    const identified = identifyEpisodes(podcast, items);
+    await this.carryOver.run(
+      podcast.id,
+      identified.map(({ episode, legacyIndex }) => ({ id: episode.id, audioUrl: episode.audioUrl, legacyIndex })),
+    );
+    return identified.map(e => e.episode);
   }
 }
 
 /** An episode together with the place it had in the source that answered. */
-export interface IdentifiedEpisode {
+interface IdentifiedEpisode {
   episode: Episode;
   /** Index among all items of the load, which is what episode IDs were built
    *  from before they became stable. Only the carry-over needs it. */
@@ -95,11 +102,6 @@ function identifyEpisodes(podcast: Podcast, items: FeedItem[]): IdentifiedEpisod
     });
   }
   return result;
-}
-
-/** The ID of an episode that has no usable `guid`. */
-export function audioUrlId(podcastId: string, audioUrl: string): string {
-  return `${podcastId}|u:${audioUrl}`;
 }
 
 const MAX_EPISODES = 50;

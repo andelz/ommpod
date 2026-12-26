@@ -29,3 +29,8 @@ export interface PlayerState {
   playbackRate: number;
   loading: boolean;
 }
+
+/** The ID of an episode that has no usable `guid`. */
+export function audioUrlId(podcastId: string, audioUrl: string): string {
+  return `${podcastId}|u:${audioUrl}`;
+}

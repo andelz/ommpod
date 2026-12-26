@@ -38,7 +38,7 @@ export class HomeComponent {
   hasSubscriptions = computed(() => this.library.subscriptions().length > 0);
 
   downloadedUrls = signal<Set<string>>(new Set());
-  private progressCache: Record<string, number> = {};
+  private progressCache = signal<Record<string, number>>({});
 
   private list = viewChild(List<Episode>);
 
@@ -63,17 +63,22 @@ export class HomeComponent {
       }
     });
 
-    this.feed.loadFeed();
     this.loadData();
   }
 
   private async loadData(): Promise<void> {
+    const feedLoaded = this.feed.loadFeed();
+    // Right away for a stored list, and again after the load, which may have
+    // carried state over to new episode IDs.
     const [progress, urls] = await Promise.all([
       this.persistence.getAllProgress(),
       this.download.listDownloadedUrls(),
     ]);
-    this.progressCache = progress;
+    this.progressCache.set(progress);
     this.downloadedUrls.set(new Set(urls));
+
+    await feedLoaded;
+    this.progressCache.set(await this.persistence.getAllProgress());
   }
 
   /**
@@ -175,7 +180,7 @@ export class HomeComponent {
     if (this.player.episode()?.id === ep.id) {
       return Math.min(this.player.currentTime() / ep.duration, 1);
     }
-    const saved = this.progressCache[ep.id] ?? 0;
+    const saved = this.progressCache()[ep.id] ?? 0;
     return saved > 0 ? Math.min(saved / ep.duration, 1) : 0;
   }
 }

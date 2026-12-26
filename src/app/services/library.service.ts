@@ -11,9 +11,11 @@ export class LibraryService {
   subscriptions = signal<Podcast[]>([]);
   completedEpisodes = signal<Set<string>>(new Set());
   ready = signal(false);
+  /** Resolves once the stored data has been read. */
+  readonly loaded: Promise<void>;
 
   constructor() {
-    this.init();
+    this.loaded = this.init();
   }
 
   private async init(): Promise<void> {
@@ -65,6 +67,13 @@ export class LibraryService {
     this.completedEpisodes.set(ids);
     await this.persistence.putCompleted(episodeId);
     await this.persistence.deleteProgress(episodeId);
+  }
+
+  /** Follows the carry-over to stable episode IDs. */
+  async applyIdMap(map: Map<string, string>): Promise<void> {
+    if (map.size === 0) return;
+    await this.loaded;
+    this.completedEpisodes.update(ids => new Set([...ids].map(id => map.get(id) ?? id)));
   }
 
   isCompleted(episodeId: string): boolean {

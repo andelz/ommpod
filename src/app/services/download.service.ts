@@ -23,16 +23,24 @@ export class DownloadService {
   downloadedEpisodes = signal<Episode[]>([]);
 
   private swReady: Promise<ServiceWorker | null>;
+  /** Resolves once the stored list has been read. */
+  readonly loaded: Promise<void>;
 
   constructor() {
     this.swReady = this.resolveSW();
-    this.init();
+    this.loaded = this.init();
+    void this.loaded.then(() => this.reconcile());
   }
 
   private async init(): Promise<void> {
-    const episodes = await this.persistence.getDownloadedEpisodes();
-    this.downloadedEpisodes.set(episodes);
-    await this.reconcile(episodes);
+    this.downloadedEpisodes.set(await this.persistence.getDownloadedEpisodes());
+  }
+
+  /** Follows the carry-over to stable episode IDs. */
+  async applyIdMap(map: Map<string, string>): Promise<void> {
+    if (map.size === 0) return;
+    await this.loaded;
+    this.downloadedEpisodes.update(list => list.map(e => ({ ...e, id: map.get(e.id) ?? e.id })));
   }
 
   /**
@@ -45,18 +53,22 @@ export class DownloadService {
    * safe to act on: with no SW `listDownloadedUrls()` returns an empty list,
    * which is indistinguishable from "every download was evicted".
    */
-  private async reconcile(episodes: Episode[]): Promise<void> {
-    if (episodes.length === 0) return;
+  private async reconcile(): Promise<void> {
+    // Waiting for the worker can take a while, and the list may change in the
+    // meantime. Judge only what was there at the start, as it is at the end.
+    const atStart = new Set(this.downloadedEpisodes().map(e => e.audioUrl));
+    if (atStart.size === 0) return;
     if (!(await this.getSW())) return;
 
     const urls = await this.withTimeout(this.listDownloadedUrls(), RECONCILE_TIMEOUT_MS);
     if (!urls) return;
 
     const cached = new Set(urls);
-    const orphans = episodes.filter(e => !cached.has(e.audioUrl));
+    const isOrphan = (e: Episode) => atStart.has(e.audioUrl) && !cached.has(e.audioUrl);
+    const orphans = this.downloadedEpisodes().filter(isOrphan);
     if (orphans.length === 0) return;
 
-    this.downloadedEpisodes.set(episodes.filter(e => cached.has(e.audioUrl)));
+    this.downloadedEpisodes.update(list => list.filter(e => !isOrphan(e)));
     await Promise.all(orphans.map(e => this.persistence.deleteDownloadMeta(e.id)));
   }
 

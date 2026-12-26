@@ -72,9 +72,14 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 - The stored home list embeds old IDs and old episode objects. Clearing it once is simpler than rewriting it, and it costs one loading state (home-feed spec, "First visit after the upgrade").
 
 ### Update in-memory copies after migration
-- The migration step returns an old-to-new ID map.
+- The migration step returns two old-to-new ID maps: one for positions and completion marks (matched by position), one for downloads (matched by audio URL). They can disagree about the same old ID, because a download may have been stored when another episode held that position.
 - `LibraryService` renames matching entries in `completedEpisodes`, and `DownloadService` renames matching entries in `downloadedEpisodes`.
-- Both services expose a small `applyIdMap(map)` method, so the migration step needs no knowledge of their internals.
+- `PlayerService` renames the current episode. A download can be playing under its old ID while a feed loads, for example when the phone comes back online.
+- All three expose a small `applyIdMap(map)` method, so the migration step needs no knowledge of their internals.
+- Startup reconciliation of downloads judges the list as it is when the worker answers, not the list read at startup, so it cannot bring old IDs back.
+
+### An empty answer does not count as the first load
+- A load without any playable episode carries nothing over and sets no marker. It would drop every stored position for good because of one broken answer.
 
 ### Home reads progress after the feed load as well
 - `HomeComponent.loadData()` keeps its immediate read, so a stored list shows progress during the refresh, and reads `getAllProgress()` again after `feed.loadFeed()` resolves.

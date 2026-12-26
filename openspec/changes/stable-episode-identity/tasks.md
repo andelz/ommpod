@@ -6,8 +6,8 @@
 
 ## 2. Storage and migration
 
-- [ ] 2.1 Bump `pod-db` to version 3. The upgrade creates the `migrations` store (key `podcastId`) and clears `feed-cache` when upgrading from version 2. Verify with a persistence spec that opens a version 2 database seeded with a feed-cache record, then checks the new store exists and the cache is empty.
-- [ ] 2.2 Implement the per-podcast carry-over described in design.md (Carry-over by position):
+- [x] 2.1 Bump `pod-db` to version 3. The upgrade creates the `migrations` store (key `podcastId`) and clears `feed-cache` when upgrading from version 2. Verify with a persistence spec that opens a version 2 database seeded with a feed-cache record, then checks the new store exists and the cache is empty.
+- [x] 2.2 Implement the per-podcast carry-over described in design.md (Carry-over by position):
   - one transaction over `progress`, `completed`, `downloads` and `migrations`
   - exact old-format matching
   - re-key by `legacyIndex`, and delete the podcast's unmatched old `progress` and `completed` records
@@ -24,15 +24,15 @@
   - a second run does nothing
   - concurrent calls run once
   - a failed transaction leaves no marker
-- [ ] 2.3 Run the carry-over inside `fetchEpisodes()` before it returns, and apply the returned map through new `applyIdMap()` methods on `LibraryService` (`completedEpisodes`) and `DownloadService` (`downloadedEpisodes`). Verify with service specs that a completed or downloaded entry under an old ID is renamed in memory after a fetch, and that `isCompleted` gives the right answer for the new ID.
+- [x] 2.3 Run the carry-over inside `fetchEpisodes()` before it returns, and apply the returned map through new `applyIdMap()` methods on `LibraryService` (`completedEpisodes`) and `DownloadService` (`downloadedEpisodes`). Verify with service specs that a completed or downloaded entry under an old ID is renamed in memory after a fetch, and that `isCompleted` gives the right answer for the new ID.
 
 ## 3. Home
 
-- [ ] 3.1 Have `HomeComponent.loadData()` read `getAllProgress()` again after `feed.loadFeed()` resolves, keeping the immediate read. Verify with a component spec that progress written during the feed load shows on the tiles once the load finishes.
+- [x] 3.1 Have `HomeComponent.loadData()` read `getAllProgress()` again after `feed.loadFeed()` resolves, keeping the immediate read. Verify with a component spec that progress written during the feed load shows on the tiles once the load finishes.
 
 ## 4. Integration
 
-- [ ] 4.1 Run `ng test` and `ng build`, and verify both succeed with no new warnings.
+- [x] 4.1 Run `ng test` and `ng build`, and verify both succeed with no new warnings.
 - [ ] 4.2 Upgrade check against a production build served locally:
   - with the current `master` build, subscribe to a podcast, save progress on its third episode, complete its second, and download its first
   - switch to this change's build and reload

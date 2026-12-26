@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Podcast } from '../models/podcast.model';
+import { provideTesting } from '../testing';
 import { PodcastSearchService, loadFeedInfo } from './podcast-search.service';
 
 const FEED_URL = 'https://feeds.test/show.xml';
@@ -68,7 +68,7 @@ describe('PodcastSearchService feed loading', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), provideHttpClient()],
+      providers: [...provideTesting(), provideHttpClient()],
     });
     service = TestBed.inject(PodcastSearchService);
   });

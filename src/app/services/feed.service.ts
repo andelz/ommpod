@@ -30,6 +30,7 @@ export class FeedService {
 
   /** `force` skips the in-memory cache, for a retry after a failure. */
   async loadFeed(force = false): Promise<void> {
+    await this.library.loaded;
     const subs = this.library.subscriptions();
     if (subs.length === 0) {
       this.entries.set([]);

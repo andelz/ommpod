@@ -153,6 +153,16 @@ export class PlayerService {
     return true;
   }
 
+  /** Follows the carry-over to stable episode IDs. Only a download can be
+   *  playing under an old ID; everything else comes from a loaded feed. */
+  applyIdMap(map: Map<string, string>): void {
+    const episode = this.episode();
+    const id = episode && map.get(episode.id);
+    if (!episode || !id) return;
+    if (this.audioEpisodeId === episode.id) this.audioEpisodeId = id;
+    this.episode.set({ ...episode, id });
+  }
+
   private isCurrentSource(): boolean {
     return this.audioEpisodeId !== null && this.audioEpisodeId === this.episode()?.id;
   }
