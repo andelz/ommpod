@@ -32,8 +32,12 @@ Each row in a podcast's episode list SHALL offer a toggle to mark the episode as
 
 #### Scenario: Mark as played
 - **GIVEN** a downloaded episode that was stopped during its outro
-- **WHEN** the user marks it as played
+- **WHEN** the user marks it as played and confirms that the download is removed
 - **THEN** it shows as completed, its saved position is deleted and it is removed from Downloads
+
+#### Scenario: Confirmation cancelled
+- **WHEN** the user marks a downloaded episode as played and cancels the confirmation
+- **THEN** nothing changes
 
 #### Scenario: Mark the playing episode as played
 - **WHEN** the user marks the episode that is playing as played

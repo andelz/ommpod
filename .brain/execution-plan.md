@@ -10,6 +10,46 @@
 
 ---
 
+## Epic: Minimal phone player (planned 2026-12-26, to be run unattended)
+
+Implements two OpenSpec changes, in this order. Their `tasks.md` files are the checklist; tick tasks there.
+
+1. `openspec/changes/stable-episode-identity/`
+2. `openspec/changes/minimal-phone-player/`
+
+### Rules for the run
+- Work on branch `feature/minimal-phone-player`, created from `specs/minimal-phone-player`. Commit after each numbered task group, only with build and tests green.
+- Do not push, merge or deploy. A push to `master` deploys to production.
+- Read `design.md` and the spec deltas of a change before its first task, and `node_modules/omm-ui/AGENTS.md` before any screen work.
+- Decide small open points in the spirit of `openspec/config.yaml` and list them in `handoff.md`. If a spec turns out to be wrong or impossible, leave that task open, note why, and go on with what does not depend on it.
+- Never tick a task that was not verified as it says. No skipped or weakened tests.
+
+### Steps
+- [ ] A. Identity: `guid` through both sources, ID derivation, tests (stable 1.1)
+- [ ] B. Database version 3, carry-over, in-memory renames, tests (stable 2.1-2.3)
+- [ ] C. Home reads progress after the load (stable 3.1)
+- [ ] D. Player state, speed, position saving, restore, queue continuation (minimal 1.1-1.5). Restore and queue need the storage from minimal 2.1, so do 2.1 first
+- [ ] E. Queue order, automatic removal, honest download failures in `sw.js` and `DownloadService` (minimal 2.2-2.4)
+- [ ] F. Screens, texts in both languages, `CLAUDE.md` exceptions (minimal 3.1-3.4)
+- [ ] G. Update banner and offline check (minimal 4.1)
+- [ ] H. Browser check of the production build in headless Chrome, with a local server for test feeds and audio: upgrade from a `master` build, new episode published, download, queue offline, failed downloads, restore, reorder, screenshots at phone size in light and dark (stable 4.2-4.3)
+- [ ] I. Full tests, build, `openspec validate --all --strict`, review of the whole diff, then update `.brain/` and write `handoff.md`
+
+### Needs the user afterwards
+- [!] Real Android phone: locked and offline queue, Bluetooth headphones, lock-screen buttons, phone call (minimal 5.2)
+- [!] Podcast Index `guid` check with real feeds: needs `PODCASTINDEX_KEY` and `PODCASTINDEX_SECRET` in `.env` (stable 4.4)
+- [!] Archive both changes, merge and deploy, only after the two checks above
+
+### Commands
+```bash
+npx ng build
+CHROME_BIN=~/.local/bin/chrome-for-tests npx ng test --watch=false --browsers=ChromeHeadless
+OPENSPEC_TELEMETRY=0 npx --yes @fission-ai/openspec@latest validate --all --strict
+```
+Baseline on 2026-12-26: build passes, 30 of 30 tests pass.
+
+---
+
 ## Epic: i18n / Translations
 
 - [x] Install @ngx-translate/core and @ngx-translate/http-loader

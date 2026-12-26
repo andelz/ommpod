@@ -5,7 +5,7 @@ Prerequisite: `stable-episode-identity` is implemented and archived.
 ## 1. Truthful player
 
 - [ ] 1.1 Derive the playing state from the audio element's events and give the media session explicit play and pause actions. Verify with player specs: an external pause shows as paused, selecting another episode needs one press to start, and media-session pause while paused does nothing.
-- [ ] 1.2 Build queue continuation on `ended` (design.md, "Advance on the same audio element"). **Check it on a real Android phone, locked and offline, before continuing.** Verify with specs: next below, last entry, streamed episode, next episode failing, and a pause never advancing.
+- [ ] 1.2 Build queue continuation on `ended` (design.md, "Advance on the same audio element"). Verify with specs: next below, last entry, streamed episode, next episode failing, and a pause never advancing.
 - [ ] 1.3 Apply the speed to every load and store it. Verify with specs for the next episode and for a reload.
 - [ ] 1.4 Save the position on pause, seek, episode change and backgrounding. Verify with a spec for each trigger.
 - [ ] 1.5 Store the current episode and restore it paused at startup. Verify with specs: restored position, nothing after the queue ended, and no playback by itself.
@@ -33,7 +33,7 @@ Read `node_modules/omm-ui/AGENTS.md` first. It was missing on 2026-12-26; if it 
 ## 5. Integration
 
 - [ ] 5.1 Run `ng test` and `ng build`, and verify both succeed with no new warnings.
-- [ ] 5.2 On a real Android phone with the installed production build, verify:
+- [ ] 5.2 **Release gate, needs the user.** On a real Android phone with the installed production build, verify:
   - three downloads play through while locked and in flight mode
   - Bluetooth headphones put in their case pause the episode, and reconnecting them does not resume it
   - lock-screen play, pause, -15 and +30 work

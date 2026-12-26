@@ -48,7 +48,7 @@ Angular's worker reports "no update" when it cannot reach the server, so the man
 
 ## Risks / Trade-offs
 
-- [Android may still block or delay the next episode while the phone is locked] → checked on a real device early (task 1.2), before the rest is built on it.
+- [Android may still block or delay the next episode while the phone is locked] → checked on a real device (task 5.2) before release. The hand-over to the next episode stays in one method, so it can be changed without touching the queue.
 - [Chrome decides whether losing the headphones pauses the audio] → the app reacts correctly to the pause but cannot force it. Checked on a real device with Bluetooth headphones.
 - [Automatic removal deletes audio the user may want to replay] → accepted: the episode can be streamed or downloaded again.
 - [Android may show its own controls on the lock screen] → the app only controls the actions it registers.

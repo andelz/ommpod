@@ -49,7 +49,7 @@ The order of the downloads SHALL be the order in which they play, from top to bo
 - **THEN** "C" plays next
 
 ### Requirement: Finished downloads are removed
-When a downloaded episode plays to its end or is marked as played by hand, the system SHALL delete its audio and remove it from the downloads, without asking.
+When a downloaded episode plays to its end, the system SHALL delete its audio and remove it from the downloads, without asking. Marking a downloaded episode as played by hand SHALL do the same after the user confirms.
 
 #### Scenario: Episode ends
 - **WHEN** a downloaded episode plays to its end
