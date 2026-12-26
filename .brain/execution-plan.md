@@ -33,7 +33,7 @@ Implements two OpenSpec changes, in this order. Their `tasks.md` files are the c
 - [x] F. Screens, texts in both languages, `CLAUDE.md` exceptions (minimal 3.1-3.4)
 - [x] G. Update banner and offline check (minimal 4.1)
 - [x] H. Browser check of the production build in headless Chrome, with a local server for test feeds and audio: upgrade from a `master` build, new episode published, download, queue offline, failed downloads, restore, reorder, screenshots at phone size in light and dark (stable 4.2-4.3)
-- [ ] I. Full tests, build, `openspec validate --all --strict`, review of the whole diff, then update `.brain/` and write `handoff.md`
+- [x] I. Full tests, build, `openspec validate --all --strict`, review of the whole diff, then update `.brain/` and write `handoff.md`
 
 ### Needs the user afterwards
 - [!] Real Android phone: locked and offline queue, Bluetooth headphones, lock-screen buttons, phone call (minimal 5.2)
@@ -46,7 +46,7 @@ npx ng build
 CHROME_BIN=~/.local/bin/chrome-for-tests npx ng test --watch=false --browsers=ChromeHeadless
 OPENSPEC_TELEMETRY=0 npx --yes @fission-ai/openspec@latest validate --all --strict
 ```
-Baseline on 2026-12-26: build passes, 30 of 30 tests pass.
+Before the run: 30 tests. After it: build passes, 101 of 101 tests pass.
 
 ---
 

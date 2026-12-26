@@ -3,35 +3,32 @@
 > Overwritten at session end by /wrap-up.
 
 ## Session date
-2026-03-23
+2026-12-26
 
 ## What was done this session
-- Added **@ngx-translate/core** i18n support — installed package, wired `provideTranslateService` + `provideTranslateHttpLoader` in `app.config.ts`, added `TranslateModule` to `App`
-- Created **`public/i18n/en.json`** and **`public/i18n/de.json`** with translations for all components (downloads, episode-list, home, library, now-playing, search)
-- Migrated all component templates to use `| translate` pipe instead of hardcoded English strings
-- Added **SW update banner** — `updateAvailable` signal in `App`, listens to `SwUpdate.versionUpdates`, shows dismissible banner with reload button (keys: `home.update.message`, `home.update.reload`)
-- Added home screen welcome state i18n keys (`home.welcome.*`, `home.loading`, `home.genre-label`, `home.subscribe`, `home.empty.*`)
+- Implemented `stable-episode-identity` and `minimal-phone-player` on `feature/minimal-phone-player`. Local commits only: nothing pushed, merged or deployed.
+- Wrote `docs/ui-improvements/README.md` and `docs/voice-control/plan.md`. Proposals only.
 
-## Current state
-- Branch: `master` (3 commits ahead of origin, all changes unstaged/uncommitted)
-- In-progress PR / ticket: None
-- Files actively being changed:
-  - `public/i18n/en.json` (new — English translations)
-  - `public/i18n/de.json` (new — German translations)
-  - `src/app/app.config.ts` (ngx-translate provider setup)
-  - `src/app/app.ts` (TranslateModule import, SW update signal)
-  - `src/app/app.html` (SW update banner)
-  - All component HTML templates (translate pipe migration)
+## Checked
+- 101 unit tests, build, `openspec validate --all --strict`.
+- Production build in headless Chrome, 39 checks: upgrade from the `master` build, new publication, failed downloads, reordering by touch and keyboard, queue offline, restore, update check. Test feeds and audio came from a local server.
 
-## Open questions / blockers
-- `en.json` is missing newer home-screen keys added this session: `home.welcome.*`, `home.loading`, `home.subscribe`, `home.empty.*`, `home.update.*` — need to be added
-- SW update banner CSS class has a typo: `class="home.update-banner"` should be `class="update-banner"`
-- No language switcher UI yet — language is hardcoded to `'en'`
-- Changes are unstaged and uncommitted
+## Decided along the way
+- Fixed, not in the plan: downloads could not be seeked back (ADR-012).
+- Every download is checked for playability, not only unreadable ones.
+- A download without a sign of life from the worker for about 40 seconds fails with a message.
+- Home and the episode list read progress from memory instead of a second database read.
+- A load without any episode does not trigger the carry-over, which would drop all positions.
+- A restored episode loads its audio only when played.
+- "Mark as unplayed" also deletes a position from a partial replay.
+- With 200% text the page no longer grows past the screen. The tab bar still does (UI suggestion 4).
 
-## What to do next
-1. Complete `en.json` and `de.json` with the missing home/update keys discovered during template migration
-2. Fix the typo in `app.html` (`home.update-banner` → `update-banner`)
-3. Commit the current batch of work
-4. Add a language switcher (e.g., toggle in nav or settings) to let users switch between `en` and `de`
-5. Unit tests for HomeComponent
+## Known limits
+- If the app is ended during a download, audio the worker still finishes stays in the cache without being listed.
+- If an old version of the app is open in a second tab during the upgrade, the new one waits until that tab is closed.
+
+## What to do next (needs the user)
+1. Real Android phone, minimal 5.2: locked and offline queue, Bluetooth headphones, lock-screen buttons, phone call.
+2. Podcast Index `guid` check, stable 4.4: needs `PODCASTINDEX_KEY` and `PODCASTINDEX_SECRET` in `.env`.
+3. Then archive both changes, merge and deploy. Older builds cannot open the new database.
+4. Choose from the UI suggestions, and answer the three questions in the voice plan.
