@@ -1,5 +1,3 @@
-@use 'omm-ui/styles/breakpoints' as bp;
-
 .player-bar {
   background-color: var(--omm-pane-surface);
   border: 1px solid var(--omm-pane-surface-outline);
@@ -7,7 +5,6 @@
 }
 
 // Bar slider along the top edge, inset to line up with the controls below.
-// The time readout sits in the controls row, so the slider shows none.
 .seek {
   padding: var(--omm-spacing-xs) var(--omm-spacing) 0;
 }
@@ -18,7 +15,6 @@
   justify-content: space-between;
   padding: var(--omm-spacing-s) var(--omm-spacing);
   gap: var(--omm-spacing-s);
-  flex-wrap: wrap;
 }
 
 .ep-info {
@@ -52,48 +48,6 @@
   color: var(--omm-text-muted);
 }
 
-.btns {
-  display: flex;
-  align-items: center;
-  gap: var(--omm-spacing-s);
-  flex-shrink: 0;
-}
-
-.skip-btn {
-  font-size: var(--omm-font-size-muted);
-  color: var(--omm-text-muted);
-
-  &:hover {
-    color: var(--omm-text);
-  }
-}
-
-.rate-btn {
-  font-family: var(--omm-font-mono);
-  font-size: var(--omm-font-size-tiny);
-}
-
-.stop-btn {
-  color: var(--omm-text-muted);
-  margin-inline-start: var(--omm-spacing-s);
-
-  &:hover {
-    color: var(--omm-text);
-  }
-}
-
-.time {
-  font-family: var(--omm-font-mono);
-  font-size: var(--omm-font-size-tiny);
-  white-space: nowrap;
-}
-
 .dim {
   color: var(--omm-text-muted);
-}
-
-@include bp.below(tablet-portrait) {
-  .time {
-    display: none;
-  }
 }

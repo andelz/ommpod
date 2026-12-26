@@ -1,10 +1,28 @@
-import { Injectable, signal, inject } from '@angular/core';
+import { computed, Injectable, signal, inject } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { Episode } from '../models/podcast.model';
 import { PersistenceService } from './persistence.service';
 import { StorageService } from './storage.service';
 
-const RECONCILE_TIMEOUT_MS = 5000;
+/** Why a download failed, as far as anyone can tell. */
+export type DownloadFailure = 'offline' | 'storage' | 'unavailable' | 'no-worker' | 'unknown';
+
+export class DownloadError extends Error {
+  constructor(readonly reason: DownloadFailure) {
+    super(`download failed: ${reason}`);
+  }
+}
+
+function isQuotaError(err: unknown): boolean {
+  return (err as DOMException | null)?.name === 'QuotaExceededError';
+}
+
+const ANSWER_TIMEOUT_MS = 5000;
+const PLAYABLE_TIMEOUT_MS = 15000;
+
+/** The worker sends a sign of life every 5 seconds while it downloads. */
+const WATCHDOG_TICK_MS = 10000;
+const MAX_SILENT_TICKS = 3;
 
 /**
  * `registerWhenStable:30000` gives Angular until 30s to register, so a wait
@@ -40,7 +58,11 @@ export class DownloadService {
   async applyIdMap(map: Map<string, string>): Promise<void> {
     if (map.size === 0) return;
     await this.loaded;
-    this.downloadedEpisodes.update(list => list.map(e => ({ ...e, id: map.get(e.id) ?? e.id })));
+    this.downloadedEpisodes.update(list => {
+      const renamed = list.map(e => ({ ...e, id: map.get(e.id) ?? e.id }));
+      // The same audio stored under two old IDs is one record now.
+      return renamed.filter((e, i) => renamed.findIndex(other => other.id === e.id) === i);
+    });
   }
 
   /**
@@ -60,7 +82,7 @@ export class DownloadService {
     if (atStart.size === 0) return;
     if (!(await this.getSW())) return;
 
-    const urls = await this.withTimeout(this.listDownloadedUrls(), RECONCILE_TIMEOUT_MS);
+    const urls = await this.listDownloadedUrls().catch(() => null);
     if (!urls) return;
 
     const cached = new Set(urls);
@@ -101,87 +123,135 @@ export class DownloadService {
     return reg?.active ?? null;
   }
 
-  async isDownloaded(episode: Episode): Promise<boolean> {
-    const urls = await this.listDownloadedUrls();
-    return urls.includes(episode.audioUrl);
+  private downloadedUrls = computed(() => new Set(this.downloadedEpisodes().map(e => e.audioUrl)));
+
+  isDownloaded(episode: Episode): boolean {
+    return this.downloadedUrls().has(episode.audioUrl);
   }
 
-  async getPlaybackUrl(episode: Episode): Promise<string> {
-    return episode.audioUrl;
+  /** The episode the queue plays after this one: the one directly below it. */
+  nextAfter(episode: Episode): Episode | null {
+    const list = this.downloadedEpisodes();
+    const index = list.findIndex(e => e.id === episode.id);
+    return index < 0 ? null : list[index + 1] ?? null;
   }
 
-  async download(episode: Episode): Promise<void> {
-    // Downloads are the heaviest thing this app stores, so make sure the origin
-    // is durable before filling it up.
-    void this.storage.claimPersistence();
-    const sw = await this.getSW();
-    if (sw) {
-      await this.downloadViaSW(sw, episode);
-    } else {
-      this.triggerNativeDownload(episode);
-      this.setProgress(episode.id, 100);
-      await this.addMeta(episode);
-      setTimeout(() => this.clearProgress(episode.id), 2000);
+  /** Moves a queue entry. On a storage failure the old order comes back. */
+  async move(from: number, to: number): Promise<void> {
+    const before = this.downloadedEpisodes();
+    const list = [...before];
+    list.splice(to, 0, ...list.splice(from, 1));
+    this.downloadedEpisodes.set(list);
+    try {
+      await this.persistence.putDownloadOrder(list.map(e => e.id));
+    } catch (err) {
+      this.downloadedEpisodes.set(before);
+      throw err;
     }
   }
 
-  private downloadViaSW(sw: ServiceWorker, episode: Episode): Promise<void> {
+  /**
+   * Stores the episode's audio and puts it at the top of the queue, but only
+   * once the stored audio has proved playable: many hosts do not let the app
+   * read the response, so an error page looks just like an episode until
+   * something tries to play it. Rejects with a `DownloadError`.
+   */
+  async download(episode: Episode): Promise<void> {
+    if (this.isDownloaded(episode) || this.progress()[episode.id] !== undefined) return;
     this.setProgress(episode.id, 0);
+    try {
+      const sw = await this.getSW();
+      if (!sw) throw new DownloadError('no-worker');
+      // Downloads are the heaviest thing this app stores, so make sure the
+      // origin is durable before filling it up.
+      void this.storage.claimPersistence();
+
+      try {
+        await this.store(sw, episode);
+        if (!(await this.isPlayable(episode.audioUrl))) throw new DownloadError('unavailable');
+        await this.addMeta(episode);
+      } catch (err) {
+        await this.ask(sw, { type: 'DELETE', url: episode.audioUrl }).catch(() => undefined);
+        throw err;
+      }
+    } catch (err) {
+      this.clearProgress(episode.id);
+      throw err instanceof DownloadError ? err : new DownloadError(isQuotaError(err) ? 'storage' : 'unknown');
+    }
+    this.setProgress(episode.id, 100);
+    setTimeout(() => this.clearProgress(episode.id), 2000);
+  }
+
+  /** Has the worker fetch the audio into its cache. */
+  private store(sw: ServiceWorker, episode: Episode): Promise<void> {
     return new Promise((resolve, reject) => {
       const channel = new MessageChannel();
-
-      channel.port1.onmessage = (event) => {
-        const msg = event.data;
-        if (msg.type === 'progress') {
-          this.setProgress(episode.id, msg.pct);
-        } else if (msg.type === 'done') {
-          this.setProgress(episode.id, 100);
-          this.addMeta(episode);
-          setTimeout(() => this.clearProgress(episode.id), 2000);
-          resolve();
-        } else if (msg.type === 'error') {
-          this.clearProgress(episode.id);
-          reject(new Error(msg.message));
-        }
+      let silentTicks = 0;
+      // The browser may stop a worker in the middle of a long download, and
+      // then nobody answers any more. Ticks rather than one deadline: after
+      // the phone wakes up, waiting messages get their turn before the next.
+      const watchdog = setInterval(() => {
+        if (++silentTicks > MAX_SILENT_TICKS) settle(() => reject(new DownloadError('unknown')));
+      }, WATCHDOG_TICK_MS);
+      const settle = (done: () => void) => {
+        clearInterval(watchdog);
+        channel.port1.close();
+        done();
       };
 
-      sw.postMessage(
-        { type: 'DOWNLOAD', id: episode.id, url: episode.audioUrl, title: episode.title },
-        [channel.port2]
-      );
+      channel.port1.onmessage = ({ data }) => {
+        silentTicks = 0;
+        if (data.type === 'progress') this.setProgress(episode.id, data.pct);
+        else if (data.type === 'done') settle(resolve);
+        else if (data.type === 'error') settle(() => reject(new DownloadError(data.reason)));
+      };
+      sw.postMessage({ type: 'DOWNLOAD', url: episode.audioUrl }, [channel.port2]);
     });
   }
 
-  private triggerNativeDownload(episode: Episode): void {
-    const a = document.createElement('a');
-    a.href = episode.audioUrl;
-    a.download = `${episode.title}.mp3`;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  /** Loads the stored copy the way the player would. */
+  private isPlayable(url: string): Promise<boolean> {
+    return new Promise(resolve => {
+      const audio = new Audio();
+      const finish = (playable: boolean) => {
+        clearTimeout(timer);
+        audio.onloadedmetadata = audio.onerror = null;
+        audio.removeAttribute('src');
+        audio.load();
+        resolve(playable);
+      };
+      const timer = setTimeout(() => finish(false), PLAYABLE_TIMEOUT_MS);
+      audio.onloadedmetadata = () => finish(true);
+      audio.onerror = () => finish(false);
+      audio.preload = 'metadata';
+      audio.src = url;
+    });
   }
 
   async deleteDownload(episode: Episode): Promise<void> {
     const sw = await this.getSW();
-    if (sw) {
-      await new Promise<void>((resolve) => {
-        const channel = new MessageChannel();
-        channel.port1.onmessage = () => resolve();
-        sw.postMessage({ type: 'DELETE', url: episode.audioUrl }, [channel.port2]);
-      });
-    }
+    if (sw) await this.ask(sw, { type: 'DELETE', url: episode.audioUrl });
     await this.removeMeta(episode.id);
   }
 
   async listDownloadedUrls(): Promise<string[]> {
     const sw = await this.getSW();
     if (!sw) return [];
-    return new Promise<string[]>((resolve) => {
+    return (await this.ask<{ urls?: string[] }>(sw, { type: 'LIST_CACHED' })).urls ?? [];
+  }
+
+  /** One question, one answer. Rejects when the worker stays silent. */
+  private ask<T>(sw: ServiceWorker, message: { type: string; url?: string }): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
       const channel = new MessageChannel();
-      channel.port1.onmessage = (event) => resolve(event.data.urls ?? []);
-      sw.postMessage({ type: 'LIST_CACHED' }, [channel.port2]);
+      const timer = setTimeout(() => reject(new Error('the worker did not answer')), ANSWER_TIMEOUT_MS);
+      channel.port1.onmessage = ({ data }) => {
+        clearTimeout(timer);
+        channel.port1.close();
+        if (data.type === 'error') reject(new Error(data.reason));
+        else resolve(data);
+      };
+      sw.postMessage(message, [channel.port2]);
     });
   }
 
@@ -198,14 +268,12 @@ export class DownloadService {
   }
 
   private async addMeta(episode: Episode): Promise<void> {
-    const list = this.downloadedEpisodes();
-    if (list.some(e => e.id === episode.id)) return;
-    this.downloadedEpisodes.set([episode, ...list]);
     await this.persistence.putDownloadMeta(episode);
+    this.downloadedEpisodes.update(current => [episode, ...current]);
   }
 
   private async removeMeta(episodeId: string): Promise<void> {
-    this.downloadedEpisodes.set(this.downloadedEpisodes().filter(e => e.id !== episodeId));
+    this.downloadedEpisodes.update(list => list.filter(e => e.id !== episodeId));
     await this.persistence.deleteDownloadMeta(episodeId);
   }
 }

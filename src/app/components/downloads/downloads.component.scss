@@ -25,3 +25,23 @@
   vertical-align: middle;
   margin-inline-end: var(--omm-spacing-xs);
 }
+
+// Dragging starts on the handle only, so a swipe on the row still scrolls.
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.cdk-drag-preview {
+  background: var(--omm-pane-surface);
+  border: 1px solid var(--omm-pane-surface-outline);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0;
+}
+
+.cdk-drag-animating,
+.cdk-drop-list-dragging .pod-row:not(.cdk-drag-placeholder) {
+  transition: transform var(--omm-spring-move);
+}

@@ -7,10 +7,23 @@ export const DB_NAME = new InjectionToken<string>('DB_NAME', { factory: () => 'p
 
 /**
  * 3: `migrations` store, home list discarded once (stable episode identity).
+ * 4: `order` on downloads, `last-episode` store (downloads as the play queue).
  *
  * An older build cannot open a newer database, so never go back: fix forward.
  */
-const DB_VERSION = 3;
+const DB_VERSION = 4;
+
+/** A stored download. `order` is its place in the queue, lowest first. */
+type DownloadRecord = Episode & { order: number };
+
+export interface LastEpisode {
+  episode: Episode;
+  /** As the audio reported it; feeds often leave it out or get it wrong. */
+  duration: number;
+}
+
+/** Key of the only record in `last-episode`. */
+const LAST_EPISODE = 'last';
 
 /** What the carry-over needs to know about a loaded episode. */
 export interface CarryOverEpisode {
@@ -78,6 +91,17 @@ export class PersistenceService {
         // The stored home list embeds position-based episode IDs.
         if (oldVersion > 0 && oldVersion < 3) {
           await tx.objectStore('feed-cache').clear();
+        }
+        if (!db.objectStoreNames.contains('last-episode')) {
+          db.createObjectStore('last-episode');
+        }
+        // Downloads used to be listed by ID; that becomes their first order.
+        if (oldVersion > 0 && oldVersion < 4) {
+          const downloads = tx.objectStore('downloads');
+          const records: Episode[] = await downloads.getAll();
+          for (const [order, record] of records.entries()) {
+            await downloads.put({ ...record, order } satisfies DownloadRecord);
+          }
         }
       },
     });
@@ -166,18 +190,55 @@ export class PersistenceService {
     await tx.done;
   }
 
-  // ── Download metadata ──
-
-  async getDownloadedEpisodes(): Promise<Episode[]> {
-    return (await this.db).getAll('downloads');
+  async deleteCompleted(episodeId: string): Promise<void> {
+    await (await this.db).delete('completed', episodeId);
   }
 
+  // ── Download metadata ──
+
+  /** In queue order. */
+  async getDownloadedEpisodes(): Promise<Episode[]> {
+    const records: DownloadRecord[] = await (await this.db).getAll('downloads');
+    return records
+      .sort((a, b) => a.order - b.order)
+      .map(({ order: _order, ...episode }) => episode);
+  }
+
+  /** Adds a download at the top of the queue. */
   async putDownloadMeta(episode: Episode): Promise<void> {
-    await (await this.db).put('downloads', episode);
+    const tx = (await this.db).transaction('downloads', 'readwrite');
+    const records: DownloadRecord[] = await tx.store.getAll();
+    const order = Math.min(0, ...records.map(r => r.order)) - 1;
+    await tx.store.put({ ...episode, order } satisfies DownloadRecord);
+    await tx.done;
+  }
+
+  /** Stores the queue order: `ids` from top to bottom. */
+  async putDownloadOrder(ids: string[]): Promise<void> {
+    const tx = (await this.db).transaction('downloads', 'readwrite');
+    for (const [order, id] of ids.entries()) {
+      const record: DownloadRecord | undefined = await tx.store.get(id);
+      if (record) await tx.store.put({ ...record, order } satisfies DownloadRecord);
+    }
+    await tx.done;
   }
 
   async deleteDownloadMeta(episodeId: string): Promise<void> {
     await (await this.db).delete('downloads', episodeId);
+  }
+
+  // ── Last episode ──
+
+  async getLastEpisode(): Promise<LastEpisode | undefined> {
+    return (await this.db).get('last-episode', LAST_EPISODE);
+  }
+
+  async putLastEpisode(last: LastEpisode): Promise<void> {
+    await (await this.db).put('last-episode', last, LAST_EPISODE);
+  }
+
+  async deleteLastEpisode(): Promise<void> {
+    await (await this.db).delete('last-episode', LAST_EPISODE);
   }
 
   // ── Carry-over to stable episode IDs ──

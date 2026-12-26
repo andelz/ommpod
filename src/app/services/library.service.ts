@@ -11,6 +11,9 @@ export class LibraryService {
   subscriptions = signal<Podcast[]>([]);
   completedEpisodes = signal<Set<string>>(new Set());
   ready = signal(false);
+  /** Saved positions in seconds. Kept in memory because the player must not
+   *  wait for storage when it moves on to the next episode in the background. */
+  private positions = signal<ReadonlyMap<string, number>>(new Map());
   /** Resolves once the stored data has been read. */
   readonly loaded: Promise<void>;
 
@@ -19,10 +22,12 @@ export class LibraryService {
   }
 
   private async init(): Promise<void> {
-    const [subs, completedIds] = await Promise.all([
+    const [subs, completedIds, progress] = await Promise.all([
       this.persistence.getSubscriptions(),
       this.persistence.getCompletedIds(),
+      this.persistence.getAllProgress(),
     ]);
+    this.positions.set(new Map(Object.entries(progress)));
     this.subscriptions.set(subs);
     this.completedEpisodes.set(new Set(completedIds));
     this.ready.set(true);
@@ -54,19 +59,40 @@ export class LibraryService {
   }
 
   async saveProgress(episodeId: string, time: number): Promise<void> {
+    this.setPosition(episodeId, time);
     await this.persistence.putProgress(episodeId, time);
   }
 
-  async getProgress(episodeId: string): Promise<number> {
-    return this.persistence.getProgress(episodeId);
+  /** The saved position, 0 without one. Right only once `ready` is set. */
+  position(episodeId: string): number {
+    return this.positions().get(episodeId) ?? 0;
   }
 
   async markCompleted(episodeId: string): Promise<void> {
     const ids = new Set(this.completedEpisodes());
     ids.add(episodeId);
     this.completedEpisodes.set(ids);
+    this.setPosition(episodeId, null);
     await this.persistence.putCompleted(episodeId);
     await this.persistence.deleteProgress(episodeId);
+  }
+
+  /** The episode starts from the beginning again, also if it was replayed
+   *  in part after it was completed. */
+  async markUnplayed(episodeId: string): Promise<void> {
+    this.completedEpisodes.update(ids => new Set([...ids].filter(id => id !== episodeId)));
+    this.setPosition(episodeId, null);
+    await this.persistence.deleteCompleted(episodeId);
+    await this.persistence.deleteProgress(episodeId);
+  }
+
+  private setPosition(episodeId: string, time: number | null): void {
+    this.positions.update(current => {
+      const next = new Map(current);
+      if (time === null) next.delete(episodeId);
+      else next.set(episodeId, time);
+      return next;
+    });
   }
 
   /** Follows the carry-over to stable episode IDs. */
@@ -74,6 +100,15 @@ export class LibraryService {
     if (map.size === 0) return;
     await this.loaded;
     this.completedEpisodes.update(ids => new Set([...ids].map(id => map.get(id) ?? id)));
+    this.positions.update(current => {
+      const next = new Map(current);
+      for (const [oldId, id] of map) {
+        const position = next.get(oldId);
+        next.delete(oldId);
+        if (position !== undefined && !next.has(id)) next.set(id, position);
+      }
+      return next;
+    });
   }
 
   isCompleted(episodeId: string): boolean {

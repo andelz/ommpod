@@ -47,6 +47,28 @@ describe('PersistenceService upgrade', () => {
     expect(await rawAll(name, 'migrations')).toEqual([]);
   });
 
+  it('keeps downloads and the order they were listed in', async () => {
+    const name = freshDbName();
+    // Without an order they were listed by ID, whatever order they came in.
+    const downloads = ['1-7', '1-10', '1-2'].map(id => testEpisode(id, { title: `title ${id}` }));
+    await seedVersion2(name, { downloads });
+
+    const stored = await open(name).getDownloadedEpisodes();
+
+    expect(stored).toEqual(['1-10', '1-2', '1-7'].map(id => downloads.find(d => d.id === id)!));
+  });
+
+  it('has no last episode at first, and keeps the one that is stored', async () => {
+    const name = freshDbName();
+    await seedVersion2(name, {});
+    const last = { episode: testEpisode('a'), duration: 12 };
+    const persistence = open(name);
+    expect(await persistence.getLastEpisode()).toBeUndefined();
+    await persistence.putLastEpisode(last);
+    TestBed.resetTestingModule();
+    expect(await open(name).getLastEpisode()).toEqual(last);
+  });
+
   it('keeps a home list stored after the upgrade', async () => {
     const name = freshDbName();
     const record = { id: 'home', entries: [], cachedAt: '', subsKey: '1' };
@@ -120,6 +142,18 @@ describe('PersistenceService carry-over', () => {
     expect(stored.map(e => e.id)).toEqual(['12|g:c', '12|u:https://c.test/gone.mp3']);
     expect(stored[1].title).toBe('Gone');
     expect(maps!.downloads.get('12-0')).toBe('12|g:c');
+  });
+
+  it('keeps the queue order', async () => {
+    const name = freshDbName();
+    const persistence = open(name);
+    for (const url of ['a', 'gone', 'c']) {
+      await persistence.putDownloadMeta(
+        testEpisode(`12-${url.length}${url === 'a' ? 1 : 2}`, { podcastId: '12', audioUrl: `https://c.test/${url}.mp3` }));
+    }
+    await persistence.carryOver('12', episodes);
+    expect((await persistence.getDownloadedEpisodes()).map(e => e.id))
+      .toEqual(['12|g:c', '12|u:https://c.test/gone.mp3', '12|g:a']);
   });
 
   it('does nothing the second time', async () => {

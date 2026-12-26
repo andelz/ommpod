@@ -28,10 +28,10 @@ Implements two OpenSpec changes, in this order. Their `tasks.md` files are the c
 - [x] A. Identity: `guid` through both sources, ID derivation, tests (stable 1.1)
 - [x] B. Database version 3, carry-over, in-memory renames, tests (stable 2.1-2.3)
 - [x] C. Home reads progress after the load (stable 3.1)
-- [ ] D. Player state, speed, position saving, restore, queue continuation (minimal 1.1-1.5). Restore and queue need the storage from minimal 2.1, so do 2.1 first
-- [ ] E. Queue order, automatic removal, honest download failures in `sw.js` and `DownloadService` (minimal 2.2-2.4)
-- [ ] F. Screens, texts in both languages, `CLAUDE.md` exceptions (minimal 3.1-3.4)
-- [ ] G. Update banner and offline check (minimal 4.1)
+- [x] D. Player state, speed, position saving, restore, queue continuation (minimal 1.1-1.5). Restore and queue need the storage from minimal 2.1, so do 2.1 first
+- [x] E. Queue order, automatic removal, honest download failures in `sw.js` and `DownloadService` (minimal 2.2-2.4)
+- [x] F. Screens, texts in both languages, `CLAUDE.md` exceptions (minimal 3.1-3.4)
+- [x] G. Update banner and offline check (minimal 4.1)
 - [ ] H. Browser check of the production build in headless Chrome, with a local server for test feeds and audio: upgrade from a `master` build, new episode published, download, queue offline, failed downloads, restore, reorder, screenshots at phone size in light and dark (stable 4.2-4.3)
 - [ ] I. Full tests, build, `openspec validate --all --strict`, review of the whole diff, then update `.brain/` and write `handoff.md`
 

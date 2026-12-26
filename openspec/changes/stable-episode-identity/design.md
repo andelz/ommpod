@@ -81,9 +81,9 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 ### An empty answer does not count as the first load
 - A load without any playable episode carries nothing over and sets no marker. It would drop every stored position for good because of one broken answer.
 
-### Home reads progress after the feed load as well
-- `HomeComponent.loadData()` keeps its immediate read, so a stored list shows progress during the refresh, and reads `getAllProgress()` again after `feed.loadFeed()` resolves.
-- This covers the first visit after the upgrade, where the carry-over happens during the load.
+### Home shows progress from a live copy
+- `LibraryService` holds all saved positions in a signal, and the carry-over renames them there like the completion marks. Home and the episode list read from it, so progress is right as soon as the carry-over is done.
+- This replaces the first plan, a second `getAllProgress()` read after the feed load. The live copy was needed anyway for the play queue (see `minimal-phone-player`), and it also keeps the lists right after an episode is played or marked by hand.
 
 ## Risks / Trade-offs
 
@@ -93,7 +93,7 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 - [The index gives a different audio URL than the feed for an item without a `guid`] → that episode gets a second identity when the source switches, so its state seems missing until the source switches back. Accepted: it needs a missing `guid` and a changed URL together, and state never lands on the wrong episode.
 - [A podcast ID ends up containing `-<digits>` and prefixes another podcast's ID] → detection matches exactly `${podcastId}-\d+` per podcast, and iTunes IDs are digits only. A collision would need `feed-<hash>` IDs that differ only in a numeric suffix, which the fixed-length hash rules out. A unit test covers this.
 - [The migration fails part-way] → the single transaction aborts as a whole, no marker is written, and it retries on the next load.
-- [Home briefly shows no progress for a not-yet-migrated podcast during a refresh] → the second progress read after `loadFeed()` corrects it within the same visit.
+- [Home briefly shows no progress for a not-yet-migrated podcast during a refresh] → the live copy corrects it as soon as the carry-over is done.
 
 ## Migration Plan
 

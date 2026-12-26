@@ -33,12 +33,13 @@
           [ommListItem]="ep"
           [selectable]="false"
           [episode]="ep"
-          [progressRatio]="listenProgressRatio(ep)"
+          [progressRatio]="player.listenedRatio(ep)"
           [downloaded]="isDownloaded(ep)"
           [downloadProgress]="downloadProgress(ep)"
           (playClicked)="playEpisode($event)"
-          (downloadClicked)="downloadEpisode($event)"
-          (removeDownloadClicked)="removeDownload($event)" />
+          (downloadClicked)="actions.download($event)"
+          (removeDownloadClicked)="actions.removeDownload($event)"
+          (playedToggled)="actions.togglePlayed($event)" />
       }
     </omm-list>
     @if (episodes().length === 0) {

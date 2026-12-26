@@ -51,5 +51,9 @@
         <lucide-icon [img]="icons.download" data-size="sm" />
       </button>
     }
+    <button class="action-btn icon" (click)="onTogglePlayed($event)"
+      [attr.aria-label]="(completed() ? 'episode-list.mark-unplayed' : 'episode-list.mark-played') | translate">
+      <lucide-icon [img]="completed() ? icons.played : icons.unplayed" data-size="sm" />
+    </button>
   </div>
 </div>

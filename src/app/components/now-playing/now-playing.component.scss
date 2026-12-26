@@ -89,21 +89,6 @@ app-wake-slider {
   letter-spacing: 2px;
 }
 
-.np-btns {
-  display: flex;
-  align-items: center;
-  gap: var(--omm-spacing);
-}
-
-.skip-btn {
-  font-size: var(--omm-font-size-muted);
-  color: var(--omm-text-muted);
-
-  &:hover {
-    color: var(--omm-text);
-  }
-}
-
 .np-desc {
   display: flex;
   flex-direction: column;

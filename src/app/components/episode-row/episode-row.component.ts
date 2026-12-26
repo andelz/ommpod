@@ -1,11 +1,10 @@
 import { Component, ChangeDetectionStrategy, input, output, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
-import { CheckIcon, DownloadIcon, LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
+import { CheckIcon, CircleCheckIcon, CircleIcon, DownloadIcon, LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
 import { Episode } from '../../models/podcast.model';
 import { PlayerService } from '../../services/player.service';
 import { LibraryService } from '../../services/library.service';
-import { DownloadService } from '../../services/download.service';
 import { DurationPipe } from '../../pipes/duration.pipe';
 
 @Component({
@@ -19,7 +18,6 @@ import { DurationPipe } from '../../pipes/duration.pipe';
 export class EpisodeRowComponent {
   private player = inject(PlayerService);
   private library = inject(LibraryService);
-  private download = inject(DownloadService);
 
   episode = input.required<Episode>();
   progressRatio = input<number>(0);
@@ -31,6 +29,7 @@ export class EpisodeRowComponent {
   playClicked = output<Episode>();
   downloadClicked = output<Episode>();
   removeDownloadClicked = output<Episode>();
+  playedToggled = output<Episode>();
 
   icons = {
     play: PlayIcon,
@@ -38,6 +37,8 @@ export class EpisodeRowComponent {
     done: CheckIcon,
     download: DownloadIcon,
     remove: Trash2Icon,
+    played: CircleCheckIcon,
+    unplayed: CircleIcon,
   };
 
   active = computed(() => this.player.episode()?.id === this.episode().id);
@@ -57,6 +58,11 @@ export class EpisodeRowComponent {
   onRemoveDownload(event: Event): void {
     event.stopPropagation();
     this.removeDownloadClicked.emit(this.episode());
+  }
+
+  onTogglePlayed(event: Event): void {
+    event.stopPropagation();
+    this.playedToggled.emit(this.episode());
   }
 
   onPodcastClick(event: Event): void {

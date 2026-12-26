@@ -38,22 +38,10 @@
         @if (player.loading()) {
           <span class="status dim">{{ 'now-playing.buffering' | translate }}</span>
         }
-        <div class="np-btns">
-          @for (s of skipsBack; track s) {
-            <button class="skip-btn icon" (click)="player.seekRelative(-s)"
-              [attr.aria-label]="'player.skip-back' | translate: { s: s }"
-              [ommTooltip]="'player.skip-back' | translate: { s: s }">-{{ s }}</button>
-          }
-          <button class="play-btn icon" (click)="player.togglePlay()"
-            [attr.aria-label]="(player.isPlaying() ? 'now-playing.pause' : 'now-playing.play') | translate">
-            <lucide-icon [img]="player.isPlaying() ? icons.pause : icons.play" data-size="xl" />
-          </button>
-          @for (s of skipsFwd; track s) {
-            <button class="skip-btn icon" (click)="player.seekRelative(s)"
-              [attr.aria-label]="'player.skip-fwd' | translate: { s: s }"
-              [ommTooltip]="'player.skip-fwd' | translate: { s: s }">+{{ s }}</button>
-          }
-        </div>
+        <button class="icon" (click)="player.togglePlay()"
+          [attr.aria-label]="(player.isPlaying() ? 'now-playing.pause' : 'now-playing.play') | translate">
+          <lucide-icon [img]="player.isPlaying() ? icons.pause : icons.play" data-size="xl" />
+        </button>
         <omm-button-toggle
           class="rate-toggle"
           [options]="rateOptions"

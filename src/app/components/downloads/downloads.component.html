@@ -5,10 +5,14 @@
     <span class="count dim">{{ (count === 1 ? 'downloads.episodes.one' : 'downloads.episodes') | translate: { count: count } }}</span>
   </div>
 
-  <div class="pod-scroll">
-    <omm-list (itemActivate)="play($event)">
-      @for (ep of download.downloadedEpisodes(); track ep.id) {
-        <div class="pod-row" [ommListItem]="ep" [selectable]="false" [class.active]="isActive(ep)">
+  <div class="pod-scroll" cdkScrollable>
+    <omm-list (itemActivate)="play($event)" cdkDropList cdkDropListLockAxis="y" (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)">
+      @for (ep of download.downloadedEpisodes(); track ep.id; let i = $index) {
+        <div class="pod-row" [ommListItem]="ep" [selectable]="false" cdkDrag [class.active]="isActive(ep)">
+          <button #handle class="icon pod-row-action handle" cdkDragHandle (keydown)="moveByKey(i, $event)"
+            [attr.aria-label]="'downloads.move' | translate: { title: ep.title }">
+            <lucide-icon [img]="icons.move" data-size="sm" />
+          </button>
           <div class="pod-row-main">
             <span class="pod-row-title">
               @if (isActive(ep)) {
@@ -21,7 +25,7 @@
               @if (ep.duration) { &middot; {{ ep.duration | duration }} }
             </span>
           </div>
-          <button class="icon pod-row-action" (click)="remove(ep, $event)" [attr.aria-label]="'downloads.remove' | translate">
+          <button class="icon pod-row-action" (click)="actions.removeDownload(ep)" [attr.aria-label]="'downloads.remove' | translate">
             <lucide-icon [img]="icons.remove" data-size="sm" />
           </button>
         </div>

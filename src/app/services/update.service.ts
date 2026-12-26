@@ -63,6 +63,11 @@ export class UpdateService {
    *  the page can tell the user rather than silently doing nothing. */
   async checkNow(): Promise<void> {
     this.checkFailed.set(false);
+    // Angular's worker answers "no update" when it cannot reach the server.
+    if (!navigator.onLine) {
+      this.checkFailed.set(true);
+      return;
+    }
     try {
       await this.checkForUpdate();
     } catch (err) {

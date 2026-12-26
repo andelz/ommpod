@@ -31,17 +31,20 @@ listed here is not an exception.
 App exceptions:
 
 - **Player bar and tab nav.** A persistent mini player bar sits above a bottom tab nav on
-  every screen except Now Playing. The bar keeps a compact transport row (skip back,
-  play/pause, skip forward, rate, time, stop) next to the episode title.
-- **Now Playing transport.** Now Playing shows the full transport cluster (two skip-back
-  steps, play/pause, two skip-forward steps), the playback-rate control and the seek bar
-  together.
+  every screen except Now Playing. It holds the episode title, play/pause and a seek bar,
+  and nothing else: no skip, speed, time or stop controls.
+- **Now Playing transport.** Now Playing shows play/pause, the playback-rate control and the
+  seek bar together. There are no skip buttons in the app; skipping (-15/+30) is only in the
+  system media controls.
 - **Seek bars.** Now Playing and the mini player bar seek with the custom `app-wake-slider`
   (a row of bars with a drag "wake", `src/app/components/wake-slider/`), not a native
   `<input type="range">`. Keep it; it handles keyboard and the slider role itself. The mini
   player bar uses shorter bars (`[restHeight]`).
 - **Inline row actions.** Episode rows and tiles carry their own play and
-  download/remove buttons; podcast rows carry subscribe/unsubscribe.
+  download/remove buttons, and the rows of a podcast's episode list also a played/unplayed
+  toggle; podcast rows carry subscribe/unsubscribe.
+- **Reorderable downloads.** The downloads list is the play queue. Its rows have a drag
+  handle that also moves the row with the arrow keys.
 - **Home tile grid.** Home shows new episodes as a grid of artwork tiles.
 
 If `node_modules/omm-ui/AGENTS.md` is missing, the installed omm-ui is older than the first

@@ -28,7 +28,7 @@
 
 ## 3. Home
 
-- [x] 3.1 Have `HomeComponent.loadData()` read `getAllProgress()` again after `feed.loadFeed()` resolves, keeping the immediate read. Verify with a component spec that progress written during the feed load shows on the tiles once the load finishes.
+- [x] 3.1 Have home show saved positions as they are after the carry-over (design.md, Home shows progress from a live copy). Verify with a component spec that progress written during the feed load shows on the tiles once the load finishes.
 
 ## 4. Integration
 

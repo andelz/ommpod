@@ -4,7 +4,6 @@ import { provideRouter } from '@angular/router';
 import { Podcast } from '../../models/podcast.model';
 import { FeedEntry, FeedError, FeedService } from '../../services/feed.service';
 import { LibraryService } from '../../services/library.service';
-import { PersistenceService } from '../../services/persistence.service';
 import { provideTesting, testEpisode, until } from '../../testing';
 import { HomeComponent } from './home.component';
 
@@ -33,7 +32,9 @@ describe('HomeComponent', () => {
     const fill = () => fixture.nativeElement.querySelector('.listen-fill') as HTMLElement | null;
     expect(fill()).toBeNull();
 
-    await TestBed.inject(PersistenceService).putProgress('p1|g:a', 25);
+    // what the carry-over does while the feed loads
+    await library.saveProgress('p1-0', 25);
+    await library.applyIdMap(new Map([['p1-0', 'p1|g:a']]));
     finishLoad();
 
     await until(() => fill(), 'the progress bar');

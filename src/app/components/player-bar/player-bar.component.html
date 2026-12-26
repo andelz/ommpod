@@ -25,27 +25,10 @@
         <span class="ep-pod dim">{{ ep.podcastTitle }}</span>
       </button>
 
-      <div class="btns">
-        <button class="icon skip-btn" (click)="skip(-15)"
-          [attr.aria-label]="'player.skip-back' | translate: { s: 15 }"
-          [ommTooltip]="'player.skip-back' | translate: { s: 15 }">-15</button>
-        <button class="icon" (click)="player.togglePlay()"
-          [attr.aria-label]="(player.isPlaying() ? 'player.pause' : 'player.play') | translate">
-          <lucide-icon [img]="player.isPlaying() ? icons.pause : icons.play" data-size="lg" />
-        </button>
-        <button class="icon skip-btn" (click)="skip(30)"
-          [attr.aria-label]="'player.skip-fwd' | translate: { s: 30 }"
-          [ommTooltip]="'player.skip-fwd' | translate: { s: 30 }">+30</button>
-        <button class="rate-btn outline" (click)="player.cycleRate()"
-          [attr.aria-label]="('player.playback-rate' | translate) + ' ' + player.playbackRate() + 'x'"
-          [ommTooltip]="'player.playback-rate' | translate">{{ player.playbackRate() }}x</button>
-        <span class="time dim">{{ player.currentTime() | duration }} / {{ player.duration() | duration }}</span>
-        <button class="icon stop-btn" (click)="player.stop()"
-          [attr.aria-label]="'player.stop' | translate"
-          [ommTooltip]="'player.stop' | translate">
-          <lucide-icon [img]="icons.stop" data-size="sm" />
-        </button>
-      </div>
+      <button class="icon" (click)="player.togglePlay()"
+        [attr.aria-label]="(player.isPlaying() ? 'player.pause' : 'player.play') | translate">
+        <lucide-icon [img]="player.isPlaying() ? icons.pause : icons.play" data-size="lg" />
+      </button>
     </div>
   </div>
 }

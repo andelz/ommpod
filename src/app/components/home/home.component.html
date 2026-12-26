@@ -24,14 +24,14 @@
           [ommListItem]="entry.episode"
           [selectable]="false"
           [episode]="entry.episode"
-          [progressRatio]="listenProgressRatio(entry.episode)"
+          [progressRatio]="player.listenedRatio(entry.episode)"
           [fallbackArtworkUrl]="entry.podcastArtworkUrl"
           [downloaded]="isDownloaded(entry.episode)"
           [downloadProgress]="downloadProgress(entry.episode)"
           (playClicked)="play($event)"
           (podcastClicked)="openPodcast($event)"
-          (downloadClicked)="downloadEpisode($event)"
-          (removeDownloadClicked)="removeDownload($event)"
+          (downloadClicked)="actions.download($event)"
+          (removeDownloadClicked)="actions.removeDownload($event)"
           (keydown)="onGridKey($event)" />
       }
     </omm-list>
