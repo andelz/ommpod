@@ -2,7 +2,7 @@
 
 ## 1. Stable identity
 
-- [ ] 1.1 Derive episode IDs as `<podcastId>|g:<guid>`, falling back to `<podcastId>|u:<audioUrl>` for a missing or empty GUID and for a GUID repeated within the feed. Return each episode's original item index (`legacyIndex`) alongside it, without exposing it on the stored `Episode`. Verify with a new `podcast-search.service.spec.ts` that parses fixture XML and covers: GUID, missing GUID, empty GUID, repeated GUID, the same GUID in two podcasts, and a new item at the top leaving older IDs unchanged.
+- [ ] 1.1 Add `guid` to `FeedItem` and `IndexedEpisode`, and fill it from the feed's `<guid>` and from the `guid` of `/api/episodes`. Derive episode IDs as `<podcastId>|g:<guid>`, falling back to `<podcastId>|u:<audioUrl>` for a missing or empty GUID and for every item whose GUID is repeated within the load. Keep only the first of items that still share an ID. Return each episode's original item index (`legacyIndex`) alongside it, without exposing it on the stored `Episode`. Verify by extending `podcast-search.service.spec.ts` to cover: GUID, missing GUID, empty GUID, repeated GUID (same IDs in either order), the same item twice, the same GUID in two podcasts, the same episodes from the feed and from the index in a different order getting the same IDs, and a new item at the top leaving older IDs unchanged.
 
 ## 2. Storage and migration
 
@@ -20,6 +20,7 @@
   - unmatched records dropped
   - another podcast's records untouched, including the prefix case `12-3` vs `123-…`
   - downloads matched by URL and by fallback
+  - episodes from the Podcast Index re-keyed by their position in its answer
   - a second run does nothing
   - concurrent calls run once
   - a failed transaction leaves no marker
@@ -37,7 +38,8 @@
   - switch to this change's build and reload
   - verify the episode list shows the same progress, completion and download as before; home loads fresh once and its tiles show the same state; Downloads still plays the episode offline and resumes at the saved position
 - [ ] 4.3 Simulate a new publication. Serve a copy of a feed with one extra item added at the top, through a local feed URL subscribed via OPML. Verify that progress, the completed mark and the downloaded state stay on the same episodes in the episode list and on home (listening-progress, "Completed mark shifts" and "Home after a new episode").
-- [ ] 4.4 Run `openspec validate stable-episode-identity --strict` and verify it passes.
+- [ ] 4.4 Under `netlify dev`, load at least three real podcasts from both the feed and `/api/episodes`, and verify that shared episodes get the same IDs. If the index changes GUIDs, stop and revise design.md (Both sources go through the same derivation).
+- [ ] 4.5 Run `openspec validate stable-episode-identity --strict` and verify it passes.
 
 ## Workflow follow-up
 

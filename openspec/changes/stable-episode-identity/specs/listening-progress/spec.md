@@ -18,7 +18,7 @@ Saved positions and completion marks SHALL be stored per episode identity (see p
 ## ADDED Requirements
 
 ### Requirement: Stored state carries over on upgrade
-Positions and completion marks stored under position-based identities SHALL be carried over once per podcast, the first time its feed loads after the upgrade: each goes to the episode at that feed position. Entries with no episode at their position SHALL be dropped. After carry-over, position-based entries for that podcast SHALL NOT be read again.
+Positions and completion marks stored under position-based identities SHALL be carried over once per podcast, the first time its feed loads after the upgrade: each goes to the episode at that position in the loaded episodes, whether they came from the feed or from the Podcast Index. Entries with no episode at their position SHALL be dropped. After carry-over, position-based entries for that podcast SHALL NOT be read again.
 
 #### Scenario: Progress kept across the upgrade
 - **GIVEN** before the upgrade, the third episode of a podcast showed 25% progress

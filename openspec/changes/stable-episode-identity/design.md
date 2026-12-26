@@ -4,7 +4,11 @@
 
 See proposal.md (Why). Facts in the current code that shape the approach:
 
-- Episode IDs are built in `podcast-search.service.ts` as `${podcast.id}-${i}`. Here `i` is the item's index among the feed's first 50 `<item>`s, counted *before* items without an enclosure are dropped.
+- Episode IDs are built in `podcast-search.service.ts` as `${podcast.id}-${i}`. Here `i` is the item's index among the first 50 items of whichever source answered, counted *before* items without an enclosure are dropped.
+- Items come from one of two sources since 2026-12-16 (ADR-009): the feed itself, or the Podcast Index when the feed cannot be read. Both are turned into `FeedItem`s, and `fetchEpisodes()` builds the IDs from those.
+  - The feed gives items in its own order; the index gives the newest 50, newest first, and may lag behind the feed. The same episode can therefore have a different position in each.
+  - `/api/episodes` returns `guid` (empty when missing), but neither `IndexedEpisode` nor `FeedItem` carries it yet.
+  - The fallback also runs when a normally readable feed fails once, for example on a timeout, so one podcast can switch source between two loads.
 - IndexedDB `pod-db` is at version 2 with these stores:
   - `progress` (key `episodeId`)
   - `completed` (key `episodeId`)
@@ -20,6 +24,7 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 ## Goals / Non-Goals
 
 **Goals:**
+- An episode has the same identity from either source, so switching source never moves state.
 - One place derives episode identity, and one place migrates stored state. Every caller that fetches episodes gets migrated IDs, with no per-view handling.
 - The migration is idempotent, safe when the same podcast is loaded concurrently (home and its episode list), and atomic per podcast.
 
@@ -31,11 +36,18 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 ## Decisions
 
 ### Identity format: `<podcastId>|g:<guid>`, falling back to `<podcastId>|u:<audioUrl>`
-- The `guid` is trimmed. If it is empty or missing, the audio URL is used. If a second item in the same feed would get an ID already taken, it falls back to `|u:<audioUrl>`.
+- The `guid` is trimmed. If it is empty or missing, the audio URL is used.
+- If several items in one load share a `guid`, all of them use `|u:<audioUrl>`. Items that then still share an ID are the same audio listed twice, and only the first is kept.
+- *Alternative*: let the first item keep the `guid` and only the later ones fall back. Rejected, because "first" depends on the order, which differs between the sources, and a new item reusing an old `guid` would take over the old episode's state.
 - The `|` separator and the `g:`/`u:` tags make new IDs impossible to confuse with old `${podcastId}-${n}` IDs. The migration relies on that.
 - *Alternative*: the bare `guid`. Rejected, because GUIDs like "1" collide across podcasts.
 - *Alternative*: hash the GUID into a short key. Rejected: no storage pressure justifies it, and readable keys make debugging and test assertions easier.
 - *Alternative*: title plus publication date. Rejected, because publishers edit titles and dates. Every kept item has an audio URL, so the URL is always available as a fallback.
+
+### Both sources go through the same derivation
+- `FeedItem` gets a `guid`. The feed parser reads it from the item's `<guid>`, the index branch from the `guid` field. IDs are built only in `fetchEpisodes()`, which does not know the source.
+- The feed stays the first source: it is the freshest. ADR-009 asked to revisit this once identity is stable. With stable IDs a switch of source is harmless, so there is no reason to change the order.
+- This assumes the index passes the `guid` on unchanged. Task 4.4 checks that against real feeds.
 
 ### Carry-over by position, once per podcast, on the episode-fetch path
 - A new migration step runs inside `fetchEpisodes(podcast)` after parsing and before returning. This is the single path used by home and the episode list.
@@ -44,6 +56,8 @@ See proposal.md (Why). Facts in the current code that shape the approach:
   - deletes the podcast's remaining old-format `progress` and `completed` records, which are unreachable
   - re-keys each `downloads` record with this `podcastId` and an old-format ID: by matching `audioUrl` to a parsed episode, otherwise to `${podcastId}|u:<audioUrl>`
   - writes `{ podcastId, migratedAt }` to `migrations`
+- `legacyIndex` is the position in the source that answered, because that is how the old code numbered episodes. For a feed the browser can never read, that is the index before and after the upgrade, so positions match.
+- *Alternative*: carry over only when the feed itself answered. Rejected, because blocked feeds would never be carried over.
 - Old-format detection is exact per podcast: the key equals `${podcastId}-` followed by digits and contains no `|`.
 - A per-podcast in-flight promise prevents double runs when home and the episode list fetch the same podcast at once.
 - *Alternative*: migrate everything at startup. Impossible, because the new IDs need the feed's GUIDs.
@@ -70,6 +84,8 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 
 - [A publisher changes GUIDs, for example after a hosting move] → those episodes lose their state. Accepted: this is rare, compared with the current defect, which fires on every publication.
 - [A podcast published between its last pre-upgrade view and its first post-upgrade load] → its carried-over state lands on the positions shown now, which is the same mis-attribution the old app would show. Accepted, and stated in the listening-progress spec.
+- [The one load that carries state over comes from a different source than the old state was numbered by: a readable feed fails just then, or the state of a blocked feed dates from the public proxies used before 2026-12-16] → positions usually still match, since most feeds are newest first. If the index lags, or the feed is ordered differently, state can land on the wrong episode, once. Accepted: old records do not say which source they came from. Downloads are matched by audio URL and are not affected.
+- [The index gives a different audio URL than the feed for an item without a `guid`] → that episode gets a second identity when the source switches, so its state seems missing until the source switches back. Accepted: it needs a missing `guid` and a changed URL together, and state never lands on the wrong episode.
 - [A podcast ID ends up containing `-<digits>` and prefixes another podcast's ID] → detection matches exactly `${podcastId}-\d+` per podcast, and iTunes IDs are digits only. A collision would need `feed-<hash>` IDs that differ only in a numeric suffix, which the fixed-length hash rules out. A unit test covers this.
 - [The migration fails part-way] → the single transaction aborts as a whole, no marker is written, and it retries on the next load.
 - [Home briefly shows no progress for a not-yet-migrated podcast during a refresh] → the second progress read after `loadFeed()` corrects it within the same visit.

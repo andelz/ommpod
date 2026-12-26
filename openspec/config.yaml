@@ -1,5 +1,16 @@
 schema: spec-driven
 
+context: |
+  Product direction (decided 2026-12-26):
+  - pod is a rock solid, minimalistic podcast player: an installed PWA used mainly on a phone.
+  - Android (Chrome, installed) comes first. iPhone and desktop are best effort.
+  - Reliability beats features. The app never shows a state that is not true, and no failure
+    the user caused or is waiting on stays silent.
+  - The downloads list is the play queue. There is no separate queue.
+  - All user data stays on the device: no accounts, no sync. OPML is the backup for subscriptions.
+  - Deliberately left out: sleep timer, skip buttons in the app, automatic downloads,
+    episodes beyond a feed's first 50 items. Do not propose these without asking.
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
