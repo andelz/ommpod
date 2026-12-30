@@ -8,6 +8,13 @@ export const routes: Routes = [
       import('./components/home/home.component').then(m => m.HomeComponent),
   },
   {
+    path: 'home/:episodeId',
+    loadComponent: () =>
+      import('./components/episode-details/episode-details.component').then(
+        m => m.EpisodeDetailsComponent,
+      ),
+  },
+  {
     path: 'library',
     loadComponent: () =>
       import('./components/library/library.component').then(m => m.LibraryComponent),
@@ -17,6 +24,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/episode-list/episode-list.component').then(
         m => m.EpisodeListComponent,
+      ),
+  },
+  {
+    path: 'library/:podcastId/:episodeId',
+    loadComponent: () =>
+      import('./components/episode-details/episode-details.component').then(
+        m => m.EpisodeDetailsComponent,
       ),
   },
   {
@@ -32,9 +46,23 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'search/:podcastId/:episodeId',
+    loadComponent: () =>
+      import('./components/episode-details/episode-details.component').then(
+        m => m.EpisodeDetailsComponent,
+      ),
+  },
+  {
     path: 'downloads',
     loadComponent: () =>
       import('./components/downloads/downloads.component').then(m => m.DownloadsComponent),
+  },
+  {
+    path: 'downloads/:episodeId',
+    loadComponent: () =>
+      import('./components/episode-details/episode-details.component').then(
+        m => m.EpisodeDetailsComponent,
+      ),
   },
   {
     path: 'now-playing',

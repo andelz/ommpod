@@ -20,7 +20,11 @@
         &middot;
       }
       {{ episode().pubDate | date: 'yyyy-MM-dd' }}
-      @if (episode().duration) { &middot; {{ episode().duration | duration }} }
+      @if (timeLeft(); as left) {
+        &middot; {{ 'episode-list.time-left' | translate: { time: left | duration } }}
+      } @else if (episode().duration) {
+        &middot; {{ episode().duration | duration }}
+      }
     </span>
     @if (!completed() && progressRatio() > 0) {
       <div class="listen-bar">
@@ -35,10 +39,14 @@
     </button>
     @if (downloadProgress() !== undefined) {
       <div class="dl-progress">
-        <div class="dl-bar">
-          <div class="dl-fill" [style.transform]="'scaleX(' + downloadProgress()! / 100 + ')'"></div>
+        <div class="dl-bar" [class.unknown]="!downloadProgress()">
+          <div class="dl-fill" [style.transform]="downloadProgress() ? 'scaleX(' + downloadProgress()! / 100 + ')' : null"></div>
         </div>
-        <span class="dl-pct dim">{{ downloadProgress() }}%</span>
+        @if (downloadProgress()) {
+          <span class="dl-pct dim">{{ downloadProgress() }}%</span>
+        } @else {
+          <span class="sr-only">{{ 'episode-details.downloading' | translate }}</span>
+        }
       </div>
     } @else if (downloaded()) {
       <button class="action-btn icon" (click)="onRemoveDownload($event)"

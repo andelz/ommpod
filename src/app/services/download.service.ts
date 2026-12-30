@@ -1,31 +1,22 @@
 import { Injectable, signal, inject } from '@angular/core';
-import { SwUpdate } from '@angular/service-worker';
 import { Episode } from '../models/podcast.model';
 import { PersistenceService } from './persistence.service';
 import { StorageService } from './storage.service';
 
-const RECONCILE_TIMEOUT_MS = 5000;
-
-/**
- * `registerWhenStable:30000` gives Angular until 30s to register, so a wait
- * longer than this is a worker that will never arrive, not a slow one.
- */
-const SW_READY_TIMEOUT_MS = 45000;
+/** Shared with public/sw.js, which serves these copies to <audio>. */
+const AUDIO_CACHE = 'pod-audio-v1';
 
 @Injectable({ providedIn: 'root' })
 export class DownloadService {
   private persistence = inject(PersistenceService);
   private storage = inject(StorageService);
-  /** Absent only where the app never provided a worker at all, tests included. */
-  private swUpdate = inject(SwUpdate, { optional: true });
 
+  /** Percent by episode id, while downloading. Stays 0 to the end where the
+   *  audio server hides the size or the bytes from the app. */
   progress = signal<Record<string, number>>({});
   downloadedEpisodes = signal<Episode[]>([]);
 
-  private swReady: Promise<ServiceWorker | null>;
-
   constructor() {
-    this.swReady = this.resolveSW();
     this.init();
   }
 
@@ -36,21 +27,21 @@ export class DownloadService {
   }
 
   /**
-   * Episode bytes live in the service worker's cache while the metadata rows
-   * live in IndexedDB, and nothing keeps the two in step. An evicted cache
-   * leaves rows pointing at audio that is gone, so the UI offers an offline
-   * play that fails. Drop those orphans at startup.
-   *
-   * Only the SW can answer what is actually cached, and only a real answer is
-   * safe to act on: with no SW `listDownloadedUrls()` returns an empty list,
-   * which is indistinguishable from "every download was evicted".
+   * Episode bytes live in Cache Storage while the metadata rows live in
+   * IndexedDB, and nothing keeps the two in step. An evicted cache leaves rows
+   * pointing at audio that is gone, so the UI offers an offline play that
+   * fails. Drop those orphans at startup, but only when the cache could
+   * actually be read: "can't tell" must not look like "everything is gone".
    */
   private async reconcile(episodes: Episode[]): Promise<void> {
     if (episodes.length === 0) return;
-    if (!(await this.getSW())) return;
 
-    const urls = await this.withTimeout(this.listDownloadedUrls(), RECONCILE_TIMEOUT_MS);
-    if (!urls) return;
+    let urls: string[];
+    try {
+      urls = await this.readCachedUrls();
+    } catch {
+      return;
+    }
 
     const cached = new Set(urls);
     const orphans = episodes.filter(e => !cached.has(e.audioUrl));
@@ -60,31 +51,9 @@ export class DownloadService {
     await Promise.all(orphans.map(e => this.persistence.deleteDownloadMeta(e.id)));
   }
 
-  /** Resolves `null` rather than hanging when the SW never answers. */
-  private withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
-    return Promise.race([p, new Promise<null>(resolve => setTimeout(() => resolve(null), ms))]);
-  }
-
-  /**
-   * `provideServiceWorker` in app.config.ts owns registration now, so this only
-   * waits for the worker to come up. Both guards matter: `ready` never settles
-   * when nothing was ever registered, which is exactly the case in dev, where
-   * the worker is deliberately off.
-   */
-  private async resolveSW(): Promise<ServiceWorker | null> {
-    if (!this.swUpdate?.isEnabled) return null;
-    try {
-      const reg = await this.withTimeout(navigator.serviceWorker.ready, SW_READY_TIMEOUT_MS);
-      return reg?.active ?? null;
-    } catch {
-      return null;
-    }
-  }
-
+  /** The active worker, or null where there is none (yet). */
   private async getSW(): Promise<ServiceWorker | null> {
-    const sw = await this.swReady;
-    if (sw) return sw;
-    if (!this.swUpdate?.isEnabled) return null;
+    if (!('serviceWorker' in navigator)) return null;
     const reg = await navigator.serviceWorker.getRegistration('/');
     return reg?.active ?? null;
   }
@@ -94,27 +63,76 @@ export class DownloadService {
     return urls.includes(episode.audioUrl);
   }
 
+  /**
+   * What to hand to <audio>. A worker in control of the page swaps in the
+   * stored copy by itself; without one, a downloaded episode plays from a blob
+   * URL, which the caller revokes when it is done with it.
+   */
   async getPlaybackUrl(episode: Episode): Promise<string> {
+    if (navigator.serviceWorker?.controller) return episode.audioUrl;
+    try {
+      const stored = await (await caches.open(AUDIO_CACHE)).match(episode.audioUrl);
+      // The worker may have stored a response the page is not allowed to read.
+      if (stored && stored.type !== 'opaque') return URL.createObjectURL(await stored.blob());
+    } catch {
+      // No readable cache: stream it.
+    }
     return episode.audioUrl;
   }
 
+  /** Stores the episode's audio on the device. Rejects when that fails. */
   async download(episode: Episode): Promise<void> {
+    this.setProgress(episode.id, 0);
     // Downloads are the heaviest thing this app stores, so make sure the origin
     // is durable before filling it up.
     void this.storage.claimPersistence();
-    const sw = await this.getSW();
-    if (sw) {
-      await this.downloadViaSW(sw, episode);
-    } else {
-      this.triggerNativeDownload(episode);
-      this.setProgress(episode.id, 100);
+    try {
+      const sw = await this.getSW();
+      await (sw ? this.downloadViaSW(sw, episode) : this.downloadInPage(episode));
       await this.addMeta(episode);
-      setTimeout(() => this.clearProgress(episode.id), 2000);
+    } catch (err) {
+      this.clearProgress(episode.id);
+      throw err;
     }
+    this.setProgress(episode.id, 100);
+    setTimeout(() => this.clearProgress(episode.id), 2000);
+  }
+
+  /**
+   * The same streaming download as in public/sw.js, for when no worker is
+   * running. It needs a server that lets the page read the audio: an unreadable
+   * copy could only be played through the worker.
+   */
+  private async downloadInPage(episode: Episode): Promise<void> {
+    const response = await fetch(episode.audioUrl, { cache: 'no-store' });
+    if (!response.ok || !response.body) throw new Error(`audio server answered ${response.status}`);
+
+    const total = Number(response.headers.get('content-length') ?? '0');
+    let received = 0;
+    let shown = 0;
+    const counter = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+      transform: (chunk, controller) => {
+        received += chunk.byteLength;
+        const pct = total > 0 ? Math.min(99, Math.round((received / total) * 99)) : 0;
+        if (pct !== shown) {
+          shown = pct;
+          this.setProgress(episode.id, pct);
+        }
+        controller.enqueue(chunk);
+      },
+    });
+
+    const cache = await caches.open(AUDIO_CACHE);
+    // Resolves once the stream has been drained to disk.
+    await cache.put(
+      episode.audioUrl,
+      new Response(response.body.pipeThrough(counter), {
+        headers: { 'Content-Type': response.headers.get('Content-Type') || 'audio/mpeg' },
+      }),
+    );
   }
 
   private downloadViaSW(sw: ServiceWorker, episode: Episode): Promise<void> {
-    this.setProgress(episode.id, 0);
     return new Promise((resolve, reject) => {
       const channel = new MessageChannel();
 
@@ -123,12 +141,8 @@ export class DownloadService {
         if (msg.type === 'progress') {
           this.setProgress(episode.id, msg.pct);
         } else if (msg.type === 'done') {
-          this.setProgress(episode.id, 100);
-          this.addMeta(episode);
-          setTimeout(() => this.clearProgress(episode.id), 2000);
           resolve();
         } else if (msg.type === 'error') {
-          this.clearProgress(episode.id);
           reject(new Error(msg.message));
         }
       };
@@ -140,37 +154,25 @@ export class DownloadService {
     });
   }
 
-  private triggerNativeDownload(episode: Episode): void {
-    const a = document.createElement('a');
-    a.href = episode.audioUrl;
-    a.download = `${episode.title}.mp3`;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  }
-
   async deleteDownload(episode: Episode): Promise<void> {
-    const sw = await this.getSW();
-    if (sw) {
-      await new Promise<void>((resolve) => {
-        const channel = new MessageChannel();
-        channel.port1.onmessage = () => resolve();
-        sw.postMessage({ type: 'DELETE', url: episode.audioUrl }, [channel.port2]);
-      });
+    if ('caches' in window) {
+      await (await caches.open(AUDIO_CACHE)).delete(episode.audioUrl);
     }
     await this.removeMeta(episode.id);
   }
 
   async listDownloadedUrls(): Promise<string[]> {
-    const sw = await this.getSW();
-    if (!sw) return [];
-    return new Promise<string[]>((resolve) => {
-      const channel = new MessageChannel();
-      channel.port1.onmessage = (event) => resolve(event.data.urls ?? []);
-      sw.postMessage({ type: 'LIST_CACHED' }, [channel.port2]);
-    });
+    try {
+      return await this.readCachedUrls();
+    } catch {
+      return [];
+    }
+  }
+
+  /** Rejects where Cache Storage is unavailable, such as on plain http. */
+  private async readCachedUrls(): Promise<string[]> {
+    const cache = await caches.open(AUDIO_CACHE);
+    return (await cache.keys()).map(request => request.url);
   }
 
   private setProgress(id: string, value: number): void {

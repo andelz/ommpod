@@ -84,20 +84,6 @@
   width: 56px;
 }
 
-.dl-bar {
-  width: 100%;
-  height: var(--pod-progress-h);
-  background: var(--pod-fill-weak);
-  overflow: hidden;
-}
-
-.dl-fill {
-  height: 100%;
-  background: var(--omm-text);
-  transform-origin: left;
-  transition: transform var(--omm-spring-settle);
-}
-
 .dl-pct {
   font-size: var(--omm-font-size-tiny);
   line-height: 1;

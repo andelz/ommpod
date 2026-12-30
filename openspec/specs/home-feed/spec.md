@@ -7,7 +7,7 @@ Gives the home screen a quick-loading view of the newest episodes across all sub
 ## Requirements
 
 ### Requirement: Recent episodes across subscriptions
-The home screen SHALL show the 12 most recently published episodes across all subscribed podcasts, newest first, as tiles with artwork, play, download and listening-progress indicators. Feeds that fail to load SHALL be left out without failing the whole list.
+The home screen SHALL show the 12 most recently published episodes across all subscribed podcasts, newest first, as tiles with artwork and listening-progress indicators. Tiles SHALL NOT carry play or download buttons. Feeds that fail to load SHALL be left out without failing the whole list.
 
 #### Scenario: Several subscriptions
 - **GIVEN** three subscriptions with 50 episodes each
@@ -58,8 +58,8 @@ Within 10 minutes of the last load for the same subscriptions, opening home agai
 - **THEN** no feeds are fetched and the same list is shown
 
 ### Requirement: Navigating from a tile
-Selecting a tile SHALL load the episode into the player without starting playback and open the full player. The tile's podcast link SHALL open that podcast's episode list. Arrow keys SHALL move between tiles in grid order (left/right by one tile, up/down by one row).
+Selecting a tile SHALL open the episode's details and SHALL leave the player unchanged. Arrow keys SHALL move between tiles in grid order (left/right by one tile, up/down by one row).
 
-#### Scenario: Open podcast from tile
-- **WHEN** the user activates the podcast name on a tile
-- **THEN** the episode list for that subscribed podcast opens
+#### Scenario: Open episode from tile
+- **WHEN** the user selects a tile
+- **THEN** the details of that episode open and the current episode, if any, stays as it was

@@ -10,6 +10,8 @@ export class LibraryService {
 
   subscriptions = signal<Podcast[]>([]);
   completedEpisodes = signal<Set<string>>(new Set());
+  /** Saved playback positions in seconds, by episode id. */
+  progress = signal<Record<string, number>>({});
   ready = signal(false);
 
   constructor() {
@@ -17,12 +19,15 @@ export class LibraryService {
   }
 
   private async init(): Promise<void> {
-    const [subs, completedIds] = await Promise.all([
+    const [subs, completedIds, progress] = await Promise.all([
       this.persistence.getSubscriptions(),
       this.persistence.getCompletedIds(),
+      this.persistence.getAllProgress(),
     ]);
     this.subscriptions.set(subs);
     this.completedEpisodes.set(new Set(completedIds));
+    // Positions saved while this was loading are newer than what was read.
+    this.progress.update(current => ({ ...progress, ...current }));
     this.ready.set(true);
   }
 
@@ -52,6 +57,7 @@ export class LibraryService {
   }
 
   async saveProgress(episodeId: string, time: number): Promise<void> {
+    this.progress.update(current => ({ ...current, [episodeId]: time }));
     await this.persistence.putProgress(episodeId, time);
   }
 
@@ -63,6 +69,7 @@ export class LibraryService {
     const ids = new Set(this.completedEpisodes());
     ids.add(episodeId);
     this.completedEpisodes.set(ids);
+    this.progress.update(({ [episodeId]: _, ...rest }) => rest);
     await this.persistence.putCompleted(episodeId);
     await this.persistence.deleteProgress(episodeId);
   }

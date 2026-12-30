@@ -1,9 +1,11 @@
 import { Component, inject, ChangeDetectionStrategy, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
 import { ConfirmService, List, ListItem, ToastService } from 'omm-ui';
 import { DownloadService } from '../../services/download.service';
+import { LibraryService } from '../../services/library.service';
 import { PlayerService } from '../../services/player.service';
 import { Episode } from '../../models/podcast.model';
 import { DurationPipe } from '../../pipes/duration.pipe';
@@ -19,6 +21,8 @@ import { DurationPipe } from '../../pipes/duration.pipe';
 export class DownloadsComponent {
   download = inject(DownloadService);
   player = inject(PlayerService);
+  private library = inject(LibraryService);
+  private router = inject(Router);
   private confirm = inject(ConfirmService);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
@@ -31,8 +35,10 @@ export class DownloadsComponent {
     remove: Trash2Icon,
   };
 
-  play(ep: Episode): void {
-    this.player.play(ep);
+  openEpisode(episode: Episode): void {
+    // Downloads outlive a subscription, so the podcast may be unknown.
+    const podcast = this.library.subscriptions().find(p => p.id === episode.podcastId);
+    this.router.navigate(['/downloads', episode.id], { state: { episode, podcast } });
   }
 
   isActive(ep: Episode): boolean {

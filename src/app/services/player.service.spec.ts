@@ -54,6 +54,45 @@ describe('PlayerService rate and progress', () => {
   });
 });
 
+describe('PlayerService time left', () => {
+  let player: PlayerService;
+  let library: LibraryService;
+
+  const episode = { id: 'time-left-test', duration: 1800 } as Episode;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideTranslateService({ loader: provideTranslateLoader(TranslateNoOpLoader) }),
+      ],
+    });
+    player = TestBed.inject(PlayerService);
+    library = TestBed.inject(LibraryService);
+  });
+
+  it('is 0 for an episode that was not started or has no known length', () => {
+    expect(player.timeLeft(episode)).toBe(0);
+    library.progress.set({ [episode.id]: 600 });
+    expect(player.timeLeft({ ...episode, duration: 0 })).toBe(0);
+  });
+
+  it('uses the saved position, and the live one for the loaded episode', () => {
+    library.progress.set({ [episode.id]: 600 });
+    expect(player.timeLeft(episode)).toBeCloseTo(1200);
+
+    player.episode.set(episode);
+    player.currentTime.set(900);
+    expect(player.timeLeft(episode)).toBeCloseTo(900);
+  });
+
+  it('is 0 once the episode is completed', () => {
+    library.progress.set({ [episode.id]: 600 });
+    library.completedEpisodes.set(new Set([episode.id]));
+    expect(player.timeLeft(episode)).toBe(0);
+  });
+});
+
 describe('PlayerService switching episodes', () => {
   let player: PlayerService;
   let saveProgress: jasmine.Spy;
@@ -85,7 +124,7 @@ describe('PlayerService switching episodes', () => {
     player.currentTime.set(600);
     player.duration.set(1800);
 
-    const loading = player.loadEpisode(episode('next'));
+    const loading = player.play(episode('next'));
     expect(player.currentTime()).toBe(0);
     expect(player.duration()).toBe(0);
 

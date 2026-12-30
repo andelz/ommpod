@@ -27,7 +27,7 @@
       <button (click)="loadEpisodes()">{{ 'common.retry' | translate }}</button>
     </div>
   } @else {
-    <omm-list (itemActivate)="selectEpisode($event)">
+    <omm-list (itemActivate)="openEpisode($event)">
       @for (ep of episodes(); track ep.id) {
         <app-episode-row
           [ommListItem]="ep"

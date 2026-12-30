@@ -43,6 +43,7 @@ export class EpisodeRowComponent {
   active = computed(() => this.player.episode()?.id === this.episode().id);
   playing = computed(() => this.active() && this.player.isPlaying());
   completed = computed(() => this.library.isCompleted(this.episode().id));
+  timeLeft = computed(() => this.player.timeLeft(this.episode()));
 
   onPlay(event: Event): void {
     event.stopPropagation();

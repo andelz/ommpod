@@ -4,13 +4,14 @@ import { TranslateModule } from '@ngx-translate/core';
 import { LucideAngularModule, PauseIcon, PlayIcon, TextAlignStartIcon } from 'lucide-angular';
 import { ButtonToggle, ButtonToggleOption, Tooltip } from 'omm-ui';
 import { DurationPipe } from '../../pipes/duration.pipe';
+import { PlainTextPipe } from '../../pipes/plain-text.pipe';
 import { PlayerService } from '../../services/player.service';
 import { WakeSliderComponent } from '../wake-slider/wake-slider.component';
 
 @Component({
   selector: 'app-now-playing',
   standalone: true,
-  imports: [CommonModule, DurationPipe, TranslateModule, ButtonToggle, LucideAngularModule, Tooltip, WakeSliderComponent],
+  imports: [CommonModule, DurationPipe, TranslateModule, ButtonToggle, LucideAngularModule, PlainTextPipe, Tooltip, WakeSliderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './now-playing.component.html',
   styleUrl: './now-playing.component.scss',

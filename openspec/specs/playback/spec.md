@@ -17,19 +17,19 @@ Starting an episode SHALL make it the current episode, resume from its saved pos
 - **WHEN** the user presses play on the episode that is already playing
 - **THEN** playback pauses
 
-### Requirement: Load without playing
-Selecting an episode (rather than pressing its play button) SHALL make it the current episode at its saved position without starting playback. Selecting the episode that is already current SHALL leave its playback state unchanged.
+### Requirement: Only play changes the current episode
+Browsing podcasts and their episodes SHALL NOT change the current episode. An episode SHALL become current only when the user starts it.
 
-#### Scenario: Select an episode
-- **WHEN** the user selects an episode from a list while nothing is playing
-- **THEN** the full player shows it paused at its saved position
+#### Scenario: Browse while an episode is current
+- **WHEN** the user opens a podcast and then an episode's details
+- **THEN** the current episode and its playback state stay unchanged and the full player does not open
 
 ### Requirement: Stale playing state
-When audio stops without going through the app's play/pause, stop or the system media controls, the controls SHALL keep showing the playing state until play/pause is pressed, and that first press SHALL change only the shown state. This happens when another episode is selected while one plays, and on pauses from outside the app. This is current behavior and a known defect.
+When audio stops without going through the app's play/pause, stop or the system media controls, the controls SHALL keep showing the playing state until play/pause is pressed, and that first press SHALL change only the shown state. This happens on pauses from outside the app. This is current behavior and a known defect.
 
-#### Scenario: Select an episode while another plays
-- **WHEN** the user selects a different episode while one is playing
-- **THEN** the previous episode stops and the new one is loaded paused, but the full player shows a pause control; the first press of it starts nothing and the second starts playback
+#### Scenario: Paused from outside the app
+- **WHEN** something outside the app pauses the audio while an episode is playing
+- **THEN** the controls still show a pause control; the first press of it starts nothing and the second starts playback
 
 ### Requirement: Transport controls
 The system SHALL offer play/pause, seeking by clicking a progress track (position proportional to the click), and relative skips. Seeking SHALL be clamped to the episode's bounds. The mini player SHALL offer -15/+30 second skips; the full player SHALL offer -30, -15, +30 and +60 second skips. This is current behavior and a known defect: the full player offers different skip intervals than the mini player and the system media controls (both -15/+30).

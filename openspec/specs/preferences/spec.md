@@ -7,7 +7,7 @@ Lets users adjust how pod looks and speaks, and see and protect what the app sto
 ## Requirements
 
 ### Requirement: Interface language
-The Settings screen SHALL offer English and German. Choosing a language SHALL switch the translated interface text immediately and SHALL be kept on the device for later visits. The button labels on episode rows and home tiles (play, download, remove download) and the feed error texts SHALL stay English. Without a stored choice the interface SHALL be English.
+The Settings screen SHALL offer English and German. Choosing a language SHALL switch the translated interface text immediately and SHALL be kept on the device for later visits. The button labels on episode rows (play, download, remove download) and the feed error texts SHALL stay English. Without a stored choice the interface SHALL be English.
 
 #### Scenario: Switch to German
 - **WHEN** the user selects "Deutsch" in Settings

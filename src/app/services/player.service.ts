@@ -100,6 +100,25 @@ export class PlayerService {
     });
   }
 
+  /** How far through any episode the listener is, 0-1: live for the loaded
+   *  episode, from the saved position for all others. */
+  listenedRatio(episode: Episode): number {
+    if (!episode.duration) return 0;
+    const position =
+      this.episode()?.id === episode.id
+        ? this.currentTime()
+        : (this.libraryService.progress()[episode.id] ?? 0);
+    return Math.min(position / episode.duration, 1);
+  }
+
+  /** Seconds left in an episode the listener has started; 0 when it is
+   *  unstarted, completed or of unknown length. */
+  timeLeft(episode: Episode): number {
+    const ratio = this.listenedRatio(episode);
+    if (ratio === 0 || this.libraryService.isCompleted(episode.id)) return 0;
+    return episode.duration * (1 - ratio);
+  }
+
   async play(episode: Episode): Promise<void> {
     const current = this.episode();
     if (current?.id === episode.id) {
@@ -109,15 +128,6 @@ export class PlayerService {
 
     if (await this.loadSource(episode)) {
       await this.startPlayback();
-    }
-  }
-
-  async loadEpisode(episode: Episode): Promise<void> {
-    const current = this.episode();
-    if (current?.id === episode.id) return;
-
-    if (await this.loadSource(episode)) {
-      this.loading.set(false);
     }
   }
 
@@ -137,7 +147,12 @@ export class PlayerService {
     this.lastSavedTime = 0;
 
     const src = await this.downloadService.getPlaybackUrl(episode);
-    if (this.episode()?.id !== episode.id) return false;
+    // Downloads may play from a blob URL; revoking any other URL does nothing.
+    if (this.episode()?.id !== episode.id) {
+      URL.revokeObjectURL(src);
+      return false;
+    }
+    URL.revokeObjectURL(this.audio.src);
     this.audio.src = src;
     this.audio.playbackRate = this.playbackRate();
     this.audio.load();
@@ -209,6 +224,7 @@ export class PlayerService {
 
   stop(): void {
     this.audio.pause();
+    URL.revokeObjectURL(this.audio.src);
     this.audio.src = '';
     this.audioEpisodeId = null;
     this.episode.set(null);

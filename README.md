@@ -20,14 +20,15 @@ through a Netlify function, `netlify/functions/podcast-index.mjs`, served at `/a
 and `/api/podcast`.
 
 The function needs two environment variables, `PODCASTINDEX_KEY` and `PODCASTINDEX_SECRET`.
-Set them for the site in the Netlify UI. For local work, put them in a `.env` file (ignored by
-git) and start the app with the Netlify CLI, which serves the app and the function together:
+Set them for the site in the Netlify UI.
+
+Locally, `npm start` needs no credentials: the dev server forwards `/api` to the deployed site
+(`proxy.conf.json`). To work on the function itself, put the two variables in a `.env` file
+(ignored by git) and start the app with the Netlify CLI, which runs the local function:
 
 ```bash
 npx netlify dev
 ```
-
-Under plain `ng serve` the function is not there, so only feeds that allow cross-origin reads load.
 
 ## Code scaffolding
 

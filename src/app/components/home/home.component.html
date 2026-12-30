@@ -18,7 +18,7 @@
       <div class="status refresh-hint"><span class="dim">{{ 'home.refreshing' | translate }}</span></div>
     }
 
-    <omm-list class="tile-grid" (itemActivate)="select($event)">
+    <omm-list class="tile-grid" (itemActivate)="openEpisode($event)">
       @for (entry of entries(); track entry.episode.id) {
         <app-episode-tile
           [ommListItem]="entry.episode"
@@ -26,12 +26,6 @@
           [episode]="entry.episode"
           [progressRatio]="listenProgressRatio(entry.episode)"
           [fallbackArtworkUrl]="entry.podcastArtworkUrl"
-          [downloaded]="isDownloaded(entry.episode)"
-          [downloadProgress]="downloadProgress(entry.episode)"
-          (playClicked)="play($event)"
-          (podcastClicked)="openPodcast($event)"
-          (downloadClicked)="downloadEpisode($event)"
-          (removeDownloadClicked)="removeDownload($event)"
           (keydown)="onGridKey($event)" />
       }
     </omm-list>

@@ -70,11 +70,45 @@ async function serveImage(req) {
 async function serveAudio(req) {
   const cache = await caches.open(AUDIO_CACHE);
   const cached = await cache.match(req.url);
-  if (cached) return cached;
-  return fetch(req);
+  if (!cached) return fetch(req);
+  // Opaque copies can only be passed on as they are.
+  return cached.type === 'opaque' ? cached : withRange(req, cached);
+}
+
+/**
+ * <audio> needs the size to know an episode's length, and byte ranges to seek
+ * in it. The stored copy was streamed into the cache and carries neither.
+ */
+async function withRange(req, cached) {
+  const blob = await cached.blob();
+  const headers = {
+    'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+    'Accept-Ranges': 'bytes',
+  };
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') ?? '') ?? [];
+  if (!from && !to) {
+    return new Response(blob, { headers: { ...headers, 'Content-Length': String(blob.size) } });
+  }
+
+  // "bytes=-500" asks for the last 500 bytes.
+  const start = from ? Number(from) : Math.max(0, blob.size - Number(to));
+  const end = from && to ? Math.min(Number(to), blob.size - 1) : blob.size - 1;
+  if (start > end) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${blob.size}` } });
+  }
+  return new Response(blob.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      ...headers,
+      'Content-Length': String(end - start + 1),
+      'Content-Range': `bytes ${start}-${end}/${blob.size}`,
+    },
+  });
 }
 
 // --- Message handling ---
+// The app now deletes and lists through Cache Storage itself; DELETE and
+// LIST_CACHED stay for tabs still running an older version.
 self.addEventListener('message', (event) => {
   const { type } = event.data ?? {};
   const port = event.ports[0] ?? null;
@@ -97,10 +131,11 @@ async function handleDownload(data, port) {
     // Try CORS — gives us a readable body for progress tracking
     try {
       response = await fetch(url, { mode: 'cors', cache: 'no-store' });
-      if (!response.ok) response = null;
     } catch {
       response = null;
     }
+    // A readable error is a failed download, not something to store as audio.
+    if (response && !response.ok) throw new Error(`audio server answered ${response.status}`);
 
     if (!response) {
       // no-cors: opaque response — body unreadable, but the browser can cache and
@@ -160,6 +195,14 @@ async function handleList(port) {
   port?.postMessage({ type: 'cached_list', urls: keys.map(r => r.url) });
 }
 
-// Last: ngsw registers its own listeners here and handles everything above
-// declined to claim.
-importScripts('./ngsw-worker.js');
+// The dev server has no ngsw build, and caching the app shell would hide code
+// changes. `main.ts` registers this file as `sw.js?dev` there, which leaves
+// downloads and artwork only; taking over at once is ngsw's job otherwise.
+if (new URL(self.location.href).searchParams.has('dev')) {
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+} else {
+  // Last: ngsw registers its own listeners here and handles everything above
+  // declined to claim.
+  importScripts('./ngsw-worker.js');
+}

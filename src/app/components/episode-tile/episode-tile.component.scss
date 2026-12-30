@@ -46,7 +46,7 @@
   }
 
   .tile-title,
-  .tile-meta-text {
+  .tile-meta {
     color: var(--omm-text-muted);
   }
 }
@@ -63,35 +63,6 @@
   height: 100%;
   background: color-mix(in srgb, var(--omm-text) 70%, transparent);
   transform-origin: left;
-}
-
-// Play sits on the art. Recedes until the tile is hovered, except for the
-// tile that is playing; on touch there is no hover, so it always shows.
-.play-btn {
-  position: absolute;
-  right: var(--omm-spacing-xs);
-  bottom: calc(var(--omm-spacing-xs) + var(--pod-progress-h-np));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--omm-surface);
-  color: var(--omm-text);
-  opacity: 0;
-  transition: opacity var(--omm-spring-settle);
-}
-
-:host(:hover) .play-btn,
-:host(:focus-visible) .play-btn,
-:host(.active) .play-btn,
-.play-btn:focus-visible {
-  opacity: 0.9;
-}
-
-@media (pointer: coarse) {
-  .play-btn {
-    opacity: 0.9;
-  }
 }
 
 // ── Text ───────────────────────────────────────────────────────────────────
@@ -118,51 +89,18 @@
   vertical-align: middle;
 }
 
-.podcast-link {
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0;
+.podcast-title {
   font-size: var(--omm-font-size-tiny);
-  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-
-  &:hover {
-    color: var(--omm-text);
-  }
 }
 
 .tile-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--omm-spacing-xs);
   font-size: var(--omm-font-size-tiny);
-}
-
-.tile-meta-text {
-  flex: 1;
-  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 0;
-  color: var(--omm-text-muted);
-
-  &:hover {
-    color: var(--omm-text);
-  }
-}
-
-.dl-pct {
-  flex-shrink: 0;
 }
 
 .dim {

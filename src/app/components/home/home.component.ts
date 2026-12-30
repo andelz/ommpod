@@ -1,12 +1,10 @@
-import { Component, ChangeDetectionStrategy, effect, inject, computed, signal, untracked, viewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, effect, inject, computed, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ConfirmService, List, ListItem, ToastService } from 'omm-ui';
+import { List, ListItem, ToastService } from 'omm-ui';
 import { FeedService, FeedEntry } from '../../services/feed.service';
 import { LibraryService } from '../../services/library.service';
 import { PlayerService } from '../../services/player.service';
-import { PersistenceService } from '../../services/persistence.service';
-import { DownloadService } from '../../services/download.service';
 import { Episode } from '../../models/podcast.model';
 import { EpisodeTileComponent } from '../episode-tile/episode-tile.component';
 
@@ -21,13 +19,10 @@ import { EpisodeTileComponent } from '../episode-tile/episode-tile.component';
 export class HomeComponent {
   private feed = inject(FeedService);
   private library = inject(LibraryService);
-  private persistence = inject(PersistenceService);
-  private download = inject(DownloadService);
   private router = inject(Router);
   private player = inject(PlayerService);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
-  private confirm = inject(ConfirmService);
 
   entries = this.feed.entries;
   loading = this.feed.loading;
@@ -36,9 +31,6 @@ export class HomeComponent {
    *  empty state — the message itself is now a toast. */
   error = this.feed.error;
   hasSubscriptions = computed(() => this.library.subscriptions().length > 0);
-
-  downloadedUrls = signal<Set<string>>(new Set());
-  private progressCache: Record<string, number> = {};
 
   private list = viewChild(List<Episode>);
 
@@ -64,16 +56,6 @@ export class HomeComponent {
     });
 
     this.feed.loadFeed();
-    this.loadData();
-  }
-
-  private async loadData(): Promise<void> {
-    const [progress, urls] = await Promise.all([
-      this.persistence.getAllProgress(),
-      this.download.listDownloadedUrls(),
-    ]);
-    this.progressCache = progress;
-    this.downloadedUrls.set(new Set(urls));
   }
 
   /**
@@ -113,69 +95,12 @@ export class HomeComponent {
     }
   }
 
-  select(ep: Episode): void {
-    this.player.loadEpisode(ep);
-    this.router.navigate(['/now-playing']);
-  }
-
-  play(ep: Episode): void {
-    this.player.play(ep);
-  }
-
-  openPodcast(ep: Episode): void {
-    const podcast = this.library.subscriptions().find(p => p.id === ep.podcastId);
-    if (podcast) {
-      this.router.navigate(['/library', podcast.id], { state: { podcast } });
-    }
-  }
-
-  isDownloaded(ep: Episode): boolean {
-    return this.downloadedUrls().has(ep.audioUrl);
-  }
-
-  downloadProgress(ep: Episode): number | undefined {
-    return this.download.progress()[ep.id];
-  }
-
-  async downloadEpisode(ep: Episode): Promise<void> {
-    try {
-      await this.download.download(ep);
-      const urls = this.downloadedUrls();
-      urls.add(ep.audioUrl);
-      this.downloadedUrls.set(new Set(urls));
-    } catch {
-      // download.service has already cleared the progress; tell the user.
-      this.toast.toast(this.translate.instant('downloads.failed', { title: ep.title }), 'error', {
-        action: {
-          label: this.translate.instant('common.retry'),
-          callback: () => void this.downloadEpisode(ep),
-        },
-      });
-    }
-  }
-
-  async removeDownload(ep: Episode): Promise<void> {
-    const confirmed = await this.confirm.confirmDestructive(
-      this.translate.instant('downloads.remove.confirm', { title: ep.title }),
-      this.translate.instant('downloads.remove.action'),
-    );
-    if (!confirmed) return;
-    try {
-      await this.download.deleteDownload(ep);
-      const urls = this.downloadedUrls();
-      urls.delete(ep.audioUrl);
-      this.downloadedUrls.set(new Set(urls));
-    } catch {
-      this.toast.toast(this.translate.instant('downloads.remove.failed'), 'error');
-    }
+  openEpisode(episode: Episode): void {
+    const podcast = this.library.subscriptions().find(p => p.id === episode.podcastId);
+    this.router.navigate(['/home', episode.id], { state: { episode, podcast } });
   }
 
   listenProgressRatio(ep: Episode): number {
-    if (!ep.duration) return 0;
-    if (this.player.episode()?.id === ep.id) {
-      return Math.min(this.player.currentTime() / ep.duration, 1);
-    }
-    const saved = this.progressCache[ep.id] ?? 0;
-    return saved > 0 ? Math.min(saved / ep.duration, 1) : 0;
+    return this.player.listenedRatio(ep);
   }
 }

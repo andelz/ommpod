@@ -1,5 +1,5 @@
 .ep-view {
-  --pod-header-height: 33vh;
+  --pod-header-artwork-size: 21vh;
 
   display: flex;
   flex-direction: column;
@@ -15,12 +15,11 @@
   padding: var(--omm-spacing-s) var(--omm-spacing);
   border-bottom: 1px solid var(--omm-outline-muted);
   flex-shrink: 0;
-  height: var(--pod-header-height);
 }
 
 .artwork {
   aspect-ratio: 1 / 1;
-  height: 64%;
+  height: var(--pod-header-artwork-size);
   border-radius: var(--omm-corner);
   flex-shrink: 0;
   object-fit: cover;
@@ -29,7 +28,7 @@
 }
 
 .pod-info {
-  flex: 1;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;

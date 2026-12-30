@@ -1,0 +1,7 @@
+{
+  "/api": {
+    "target": "https://omm-pod.netlify.app",
+    "secure": true,
+    "changeOrigin": true
+  }
+}

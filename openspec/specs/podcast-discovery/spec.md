@@ -65,7 +65,18 @@ Opening a podcast from search results or the library SHALL show its episodes, lo
 
 #### Scenario: Selecting an episode
 - **WHEN** the user selects an episode row (not its play button)
-- **THEN** the episode is loaded into the player without starting playback and the full player opens
+- **THEN** the episode's details open and nothing is loaded into the player
+
+### Requirement: Episode details
+The episode details SHALL show the artwork (the podcast's when the episode has none), podcast title and author, episode title, publication date, duration, listening progress and description, with controls to play or pause, and to download the episode or remove its download. Removing SHALL ask for confirmation first. When the podcast is known, its title SHALL link to its episode list. The app's navigation and mini player SHALL stay visible.
+
+#### Scenario: Play from the details
+- **WHEN** the user presses play in the details of an episode that is not current
+- **THEN** it becomes the current episode and starts playing, and the details stay open
+
+#### Scenario: Open without navigation context
+- **WHEN** the details are opened directly by URL, without having selected the episode in the app
+- **THEN** the home screen is shown instead
 
 ### Requirement: Feed retrieval with fallbacks
 The system SHALL fetch a podcast feed directly first. If that fails or does not yield well-formed RSS/Atom content, the system SHALL look the feed up by its URL in the Podcast Index through the app's own server endpoint and take the episodes from there. The Podcast Index credentials SHALL stay on the server. If the index does not know the feed either, or the endpoint is unavailable, loading SHALL fail with an error.

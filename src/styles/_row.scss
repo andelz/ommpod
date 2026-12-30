@@ -103,6 +103,42 @@
   background: var(--pod-fill-weak);
 }
 
+// ── Download progress ──────────────────────────────────────────────────────
+
+.dl-bar {
+  width: 100%;
+  height: var(--pod-progress-h);
+  background: var(--pod-fill-weak);
+  overflow: hidden;
+}
+
+.dl-fill {
+  height: 100%;
+  background: var(--omm-text);
+  transform-origin: left;
+  transition: transform var(--omm-spring-settle);
+}
+
+// The audio server doesn't tell how far along it is: keep moving instead.
+.dl-bar.unknown .dl-fill {
+  width: 40%;
+  animation: dl-slide 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes dl-slide {
+  to {
+    transform: translateX(150%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-bar.unknown .dl-fill {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
+}
+
 // ── Empty states ───────────────────────────────────────────────────────────
 
 .pod-empty {

@@ -10,11 +10,6 @@
       <div class="listen-fill" [style.transform]="'scaleX(' + progressRatio() + ')'"></div>
     </div>
   }
-
-  <button class="play-btn icon" (click)="onPlay($event)"
-    [attr.aria-label]="(playing() ? 'player.pause' : 'player.play') | translate">
-    <lucide-icon [img]="playing() ? icons.pause : icons.play" data-size="sm" />
-  </button>
 </div>
 
 <div class="tile-body">
@@ -24,24 +19,13 @@
     }
     {{ episode().title }}
   </span>
-  <button class="podcast-link icon dim" (click)="onPodcastClick($event)">{{ episode().podcastTitle }}</button>
-  <div class="tile-meta dim">
-    <span class="tile-meta-text">
-      {{ episode().pubDate | date: 'yyyy-MM-dd' }}
-      @if (episode().duration) { &middot; {{ episode().duration | duration }} }
-    </span>
-    @if (downloadProgress() !== undefined) {
-      <span class="dl-pct">{{ downloadProgress() }}%</span>
-    } @else if (downloaded()) {
-      <button class="action-btn icon" (click)="onRemoveDownload($event)"
-        [attr.aria-label]="'episode-list.delete-download' | translate">
-        <lucide-icon [img]="icons.remove" data-size="xs" />
-      </button>
-    } @else {
-      <button class="action-btn icon" (click)="onDownload($event)"
-        [attr.aria-label]="'episode-list.download' | translate">
-        <lucide-icon [img]="icons.download" data-size="xs" />
-      </button>
+  <span class="podcast-title dim">{{ episode().podcastTitle }}</span>
+  <span class="tile-meta dim">
+    {{ episode().pubDate | date: 'yyyy-MM-dd' }}
+    @if (timeLeft(); as left) {
+      &middot; {{ 'episode-list.time-left' | translate: { time: left | duration } }}
+    } @else if (episode().duration) {
+      &middot; {{ episode().duration | duration }}
     }
-  </div>
+  </span>
 </div>

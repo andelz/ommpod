@@ -2,7 +2,7 @@ import {
   Component, inject, signal, OnInit, ChangeDetectionStrategy
 } from '@angular/core';
 import { Location } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ConfirmService, List, ListItem, ToastService } from 'omm-ui';
 import { Podcast, Episode } from '../../models/podcast.model';
@@ -10,7 +10,6 @@ import { PodcastSearchService } from '../../services/podcast-search.service';
 import { PlayerService } from '../../services/player.service';
 import { DownloadService } from '../../services/download.service';
 import { LibraryService } from '../../services/library.service';
-import { PersistenceService } from '../../services/persistence.service';
 import { EpisodeRowComponent } from '../episode-row/episode-row.component';
 
 @Component({
@@ -25,9 +24,9 @@ export class EpisodeListComponent implements OnInit {
   private searchSvc = inject(PodcastSearchService);
   private location = inject(Location);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private player = inject(PlayerService);
   private download = inject(DownloadService);
-  private persistence = inject(PersistenceService);
   private confirm = inject(ConfirmService);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
@@ -39,7 +38,6 @@ export class EpisodeListComponent implements OnInit {
   loading = signal(false);
   error = signal(false);
   downloadedUrls = signal<Set<string>>(new Set());
-  private progressCache = signal<Record<string, number>>({});
 
   async ngOnInit(): Promise<void> {
     if (!this.podcast()) {
@@ -59,12 +57,7 @@ export class EpisodeListComponent implements OnInit {
     try {
       const eps = await this.searchSvc.fetchEpisodes(this.podcast()!);
       this.episodes.set(eps);
-      const [urls, progress] = await Promise.all([
-        this.download.listDownloadedUrls(),
-        this.persistence.getAllProgress(),
-      ]);
-      this.downloadedUrls.set(new Set(urls));
-      this.progressCache.set(progress);
+      this.downloadedUrls.set(new Set(await this.download.listDownloadedUrls()));
     } catch {
       this.error.set(true);
     } finally {
@@ -76,9 +69,11 @@ export class EpisodeListComponent implements OnInit {
     this.player.play(ep);
   }
 
-  selectEpisode(ep: Episode): void {
-    this.player.loadEpisode(ep);
-    this.router.navigate(['/now-playing']);
+  openEpisode(episode: Episode): void {
+    this.router.navigate([episode.id], {
+      relativeTo: this.route,
+      state: { episode, podcast: this.podcast() },
+    });
   }
 
   isDownloaded(ep: Episode): boolean {
@@ -86,12 +81,7 @@ export class EpisodeListComponent implements OnInit {
   }
 
   listenProgressRatio(ep: Episode): number {
-    if (!ep.duration) return 0;
-    if (this.player.episode()?.id === ep.id) {
-      return Math.min(this.player.currentTime() / ep.duration, 1);
-    }
-    const saved = this.progressCache()[ep.id] ?? 0;
-    return saved > 0 ? Math.min(saved / ep.duration, 1) : 0;
+    return this.player.listenedRatio(ep);
   }
 
   downloadProgress(ep: Episode): number | undefined {

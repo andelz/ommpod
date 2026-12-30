@@ -127,7 +127,7 @@ describe('PodcastSearchService feed loading', () => {
     await expectAsync(service.fetchEpisodes(podcast)).toBeRejectedWithError('could not load feed');
   });
 
-  it('fails when the endpoint is not there, as under plain `ng serve`', async () => {
+  it('fails when the endpoint answers with the app shell instead of json', async () => {
     answer({ [indexUrl('episodes')]: new Response('<!doctype html><html></html>') });
 
     await expectAsync(service.fetchEpisodes(podcast)).toBeRejectedWithError('could not load feed');

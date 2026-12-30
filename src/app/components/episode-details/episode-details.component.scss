@@ -1,0 +1,110 @@
+@use 'omm-ui/styles/breakpoints' as bp;
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--omm-spacing-l);
+  padding: var(--omm-spacing-l) var(--omm-spacing);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--omm-spacing-l);
+}
+
+.artwork {
+  width: 100%;
+  max-width: var(--pod-artwork-lg);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: var(--omm-corner);
+  filter: grayscale(100%);
+  opacity: 0.85;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--omm-spacing-s);
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--omm-text-muted);
+  font-size: var(--omm-font-size-muted);
+}
+
+.muted a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--omm-text);
+  }
+}
+
+.done-mark {
+  vertical-align: middle;
+}
+
+.listen-bar {
+  height: var(--pod-progress-h-np);
+  overflow: hidden;
+  background: var(--pod-fill-weak);
+}
+
+// Scaled rather than sized, so progress never animates layout.
+.listen-fill {
+  height: 100%;
+  background: color-mix(in srgb, var(--omm-text) 70%, transparent);
+  transform-origin: left;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--omm-spacing-s);
+  margin-top: var(--omm-spacing-s);
+
+  > button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--omm-spacing-xs);
+  }
+}
+
+.downloading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--omm-spacing-xs);
+}
+
+.description {
+  color: var(--omm-text-muted);
+  font-size: var(--omm-font-size-muted);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// No room for the artwork beside the text: stack them.
+@include bp.below(tablet-portrait) {
+  .summary {
+    flex-direction: column;
+  }
+
+  .info {
+    width: 100%;
+  }
+}

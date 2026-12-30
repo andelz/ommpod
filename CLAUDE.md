@@ -40,9 +40,10 @@ App exceptions:
   (a row of bars with a drag "wake", `src/app/components/wake-slider/`), not a native
   `<input type="range">`. Keep it; it handles keyboard and the slider role itself. The mini
   player bar uses shorter bars (`[restHeight]`).
-- **Inline row actions.** Episode rows and tiles carry their own play and
+- **Inline row actions.** Episode rows carry their own play and
   download/remove buttons; podcast rows carry subscribe/unsubscribe.
-- **Home tile grid.** Home shows new episodes as a grid of artwork tiles.
+- **Home tile grid.** Home shows new episodes as a grid of artwork tiles. Tiles have no
+  buttons; a tile opens the episode's details.
 
 If `node_modules/omm-ui/AGENTS.md` is missing, the installed omm-ui is older than the first
 release that ships it. Upgrade the `omm-ui` tag in `package.json`.

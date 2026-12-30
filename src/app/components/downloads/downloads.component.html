@@ -6,7 +6,7 @@
   </div>
 
   <div class="pod-scroll">
-    <omm-list (itemActivate)="play($event)">
+    <omm-list (itemActivate)="openEpisode($event)">
       @for (ep of download.downloadedEpisodes(); track ep.id) {
         <div class="pod-row" [ommListItem]="ep" [selectable]="false" [class.active]="isActive(ep)">
           <div class="pod-row-main">
@@ -18,7 +18,11 @@
             </span>
             <span class="pod-row-meta dim">
               {{ ep.podcastTitle }}
-              @if (ep.duration) { &middot; {{ ep.duration | duration }} }
+              @if (player.timeLeft(ep); as left) {
+                &middot; {{ 'episode-list.time-left' | translate: { time: left | duration } }}
+              } @else if (ep.duration) {
+                &middot; {{ ep.duration | duration }}
+              }
             </span>
           </div>
           <button class="icon pod-row-action" (click)="remove(ep, $event)" [attr.aria-label]="'downloads.remove' | translate">
