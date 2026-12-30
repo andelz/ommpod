@@ -18,7 +18,10 @@
  */
 
 const AUDIO_CACHE = 'pod-audio-v1';
-const IMAGE_CACHE = 'pod-images-v1';
+const IMAGE_CACHE = 'pod-images-v2';
+
+/** Could hold error responses stored as artwork, which never recovered. */
+const LEGACY_IMAGE_CACHE = 'pod-images-v1';
 
 /** The shell cache this worker kept before ngsw took the job over. */
 const LEGACY_APP_CACHE = 'pod-app-v1';
@@ -46,25 +49,35 @@ self.addEventListener('fetch', (event) => {
   const handler = claim(event.request);
   if (!handler) return; // ngsw's listener picks it up
   event.stopImmediatePropagation();
-  event.respondWith(handler(event.request));
+  event.respondWith(handler(event.request, event));
 });
 
 self.addEventListener('activate', (event) => {
   // Installs predating ngsw still carry the hand-rolled shell cache.
-  event.waitUntil(caches.delete(LEGACY_APP_CACHE));
+  event.waitUntil(Promise.all([caches.delete(LEGACY_APP_CACHE), caches.delete(LEGACY_IMAGE_CACHE)]));
 });
 
-async function serveImage(req) {
+async function serveImage(req, event) {
   const cache = await caches.open(IMAGE_CACHE);
   const cached = await cache.match(req.url);
-  if (cached) return cached;
-  try {
-    const fresh = await fetch(req, { mode: 'no-cors' });
-    if (fresh.type === 'opaque' || fresh.ok) cache.put(req.url, fresh.clone());
-    return fresh;
-  } catch {
-    return Response.error();
+  if (!cached) return fetchImage(req.url, cache, event).catch(() => Response.error());
+  // An opaque copy may be an error page: its status is hidden. Show it, but
+  // refresh it so that a bad one is gone the next time.
+  if (cached.type === 'opaque') {
+    event.waitUntil(fetchImage(req.url, cache, event).catch(() => {}));
   }
+  return cached;
+}
+
+/** Asks for a readable response first, to keep errors out of the cache. */
+async function fetchImage(url, cache, event) {
+  const readable = await fetch(url, { mode: 'cors', credentials: 'omit' }).catch(() => null);
+  const fresh = readable?.ok ? readable : await fetch(url, { mode: 'no-cors' });
+  // A readable error means the opaque answer is probably one too.
+  if (!readable || readable.ok) {
+    event.waitUntil(cache.put(url, fresh.clone()).catch(() => {}));
+  }
+  return fresh;
 }
 
 async function serveAudio(req) {

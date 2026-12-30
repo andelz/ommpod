@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, input, output, inject, computed } f
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { CheckIcon, DownloadIcon, LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
+import { ArtworkFallbackDirective } from '../../directives/artwork-fallback.directive';
 import { Episode } from '../../models/podcast.model';
 import { PlayerService } from '../../services/player.service';
 import { LibraryService } from '../../services/library.service';
@@ -11,7 +12,7 @@ import { DurationPipe } from '../../pipes/duration.pipe';
 @Component({
   selector: 'app-episode-row',
   standalone: true,
-  imports: [CommonModule, TranslateModule, DurationPipe, LucideAngularModule],
+  imports: [ArtworkFallbackDirective, CommonModule, TranslateModule, DurationPipe, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './episode-row.component.html',
   styleUrl: './episode-row.component.scss',
@@ -22,6 +23,7 @@ export class EpisodeRowComponent {
   private download = inject(DownloadService);
 
   episode = input.required<Episode>();
+  fallbackArtworkUrl = input('');
   progressRatio = input<number>(0);
   showPodcastTitle = input(false);
   downloaded = input(false);

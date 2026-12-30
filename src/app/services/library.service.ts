@@ -13,9 +13,11 @@ export class LibraryService {
   /** Saved playback positions in seconds, by episode id. */
   progress = signal<Record<string, number>>({});
   ready = signal(false);
+  /** Settles once the stored state has been read. */
+  readonly loaded: Promise<void>;
 
   constructor() {
-    this.init();
+    this.loaded = this.init();
   }
 
   private async init(): Promise<void> {
@@ -29,6 +31,22 @@ export class LibraryService {
     // Positions saved while this was loading are newer than what was read.
     this.progress.update(current => ({ ...progress, ...current }));
     this.ready.set(true);
+  }
+
+  /** Follows episode ids that were renamed in storage. */
+  async applyIdMap(map: Map<string, string>): Promise<void> {
+    // The initial read may still hold the old ids.
+    await this.loaded;
+    if (map.size === 0) return;
+    this.completedEpisodes.update(ids => new Set([...ids].map(id => map.get(id) ?? id)));
+    this.progress.update(current => {
+      const next = { ...current };
+      for (const [oldId, newId] of map) {
+        if (oldId in current) next[newId] ??= current[oldId];
+        delete next[oldId];
+      }
+      return next;
+    });
   }
 
   async subscribe(podcast: Podcast): Promise<void> {

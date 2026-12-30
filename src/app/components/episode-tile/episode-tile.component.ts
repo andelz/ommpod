@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, input, inject, computed } from '@an
 import { DatePipe } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { CheckIcon, LucideAngularModule } from 'lucide-angular';
+import { ArtworkFallbackDirective } from '../../directives/artwork-fallback.directive';
 import { Episode } from '../../models/podcast.model';
 import { PlayerService } from '../../services/player.service';
 import { LibraryService } from '../../services/library.service';
@@ -16,7 +17,7 @@ import { DurationPipe } from '../../pipes/duration.pipe';
 @Component({
   selector: 'app-episode-tile',
   standalone: true,
-  imports: [DatePipe, DurationPipe, LucideAngularModule, TranslateModule],
+  imports: [ArtworkFallbackDirective, DatePipe, DurationPipe, LucideAngularModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './episode-tile.component.html',
   styleUrl: './episode-tile.component.scss',

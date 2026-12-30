@@ -33,6 +33,7 @@
           [ommListItem]="ep"
           [selectable]="false"
           [episode]="ep"
+          [fallbackArtworkUrl]="podcast()!.artworkUrl"
           [progressRatio]="listenProgressRatio(ep)"
           [downloaded]="isDownloaded(ep)"
           [downloadProgress]="downloadProgress(ep)"

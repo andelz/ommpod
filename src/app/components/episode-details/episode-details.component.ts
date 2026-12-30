@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CheckIcon, DownloadIcon, LucideAngularModule, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-angular';
 import { ConfirmService, ToastService } from 'omm-ui';
+import { ArtworkFallbackDirective } from '../../directives/artwork-fallback.directive';
 import { Episode, Podcast } from '../../models/podcast.model';
 import { DurationPipe } from '../../pipes/duration.pipe';
 import { PlainTextPipe } from '../../pipes/plain-text.pipe';
@@ -25,7 +26,7 @@ export interface EpisodeDetailsState {
 @Component({
   selector: 'app-episode-details',
   standalone: true,
-  imports: [DatePipe, DurationPipe, LucideAngularModule, PlainTextPipe, RouterLink, TranslateModule],
+  imports: [ArtworkFallbackDirective, DatePipe, DurationPipe, LucideAngularModule, PlainTextPipe, RouterLink, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './episode-details.component.html',
   styleUrl: './episode-details.component.scss',

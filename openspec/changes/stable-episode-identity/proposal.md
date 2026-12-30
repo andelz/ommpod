@@ -9,7 +9,7 @@ An episode's identity is its podcast plus its position in the feed. When a podca
 - Episode identity is derived from the feed item's own identifier (its RSS `guid`), falling back to the audio URL, so it no longer changes when new episodes are published.
 - State already stored under position-based identities (saved positions, completion marks, download records) is carried over once per podcast to the new identities, so the user keeps what the app shows today.
 - The home screen's stored list is discarded once after the upgrade, because its entries carry old identities. Home loads fresh once, then caches as before.
-- Home reads saved positions after its feeds have loaded, so carried-over positions show on the first visit after the upgrade.
+- Home follows the live saved positions, so carried-over positions show on the first visit after the upgrade.
 - **BREAKING** (stored data): episode identifiers in device storage change format. There is no server or exported data that refers to them; OPML export holds no episode data.
 
 ## Capabilities
@@ -25,6 +25,6 @@ An episode's identity is its podcast plus its position in the feed. When a podca
 
 ## Impact
 
-- Code: `podcast-search.service.ts` (identity derivation), `persistence.service.ts` (database version bump, migration bookkeeping store), a migration step on the episode-fetch path, `library.service.ts` (in-memory completion set after migration), `download.service.ts` (in-memory download list after migration), `home.component.ts` (progress read order).
+- Code: `podcast-search.service.ts` (identity derivation), `persistence.service.ts` (database version bump, migration bookkeeping store), a migration step on the episode-fetch path, `library.service.ts` (in-memory completion set after migration), `download.service.ts` (in-memory download list after migration), `feed.service.ts` (waits for the library), `player.service.ts` (loaded download follows its rename).
 - Data: IndexedDB `pod-db` moves from version 2 to 3. The `progress`, `completed` and `downloads` records are re-keyed per podcast, and `feed-cache` is cleared once.
-- No API, dependency or service-worker changes. Cached audio is keyed by URL and is unaffected.
+- No API or dependency changes. `ngsw-config.json` lists its page URLs explicitly, because episode IDs in URLs can contain dots. Cached audio is keyed by URL and is unaffected.

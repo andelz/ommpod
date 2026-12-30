@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Podcast } from '../models/podcast.model';
+import { EpisodeMigrationService } from './episode-migration.service';
 import { PodcastSearchService, loadFeedInfo } from './podcast-search.service';
 
 const FEED_URL = 'https://feeds.test/show.xml';
@@ -51,6 +52,7 @@ const INDEXED = {
 describe('PodcastSearchService feed loading', () => {
   let service: PodcastSearchService;
   let requested: string[];
+  let migrate: jasmine.Spy;
 
   /** Answers each fetch by URL; a missing entry is a network failure, as a CORS block is. */
   function answer(responses: Record<string, Response>) {
@@ -67,8 +69,13 @@ describe('PodcastSearchService feed loading', () => {
   const indexUrl = (endpoint: string) => `/api/${endpoint}?url=${encodeURIComponent(FEED_URL)}`;
 
   beforeEach(() => {
+    migrate = jasmine.createSpy('migrate').and.resolveTo();
     TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), provideHttpClient()],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        { provide: EpisodeMigrationService, useValue: { migrate } },
+      ],
     });
     service = TestBed.inject(PodcastSearchService);
   });
@@ -81,12 +88,54 @@ describe('PodcastSearchService feed loading', () => {
     expect(requested).toEqual([FEED_URL]);
     expect(episodes.length).toBe(1);
     expect(episodes[0]).toEqual(jasmine.objectContaining({
-      id: '42-0',
+      id: '42|u:https://cdn.test/feed-1.mp3',
       title: 'From the feed',
       audioUrl: 'https://cdn.test/feed-1.mp3',
       artworkUrl: 'https://img.test/show.jpg',
       duration: 3723,
     }));
+  });
+
+  describe('episode identity', () => {
+    const item = (name: string, guid = '') => `<item><title>${name}</title>${guid}<enclosure url="https://cdn.test/${name}.mp3" /></item>`;
+    const ids = async (items: string, id = podcast.id) => {
+      (window.fetch as jasmine.Spy).and.resolveTo(new Response(`<rss><channel>${items}</channel></rss>`));
+      return (await service.fetchEpisodes({ ...podcast, id })).map(e => e.id);
+    };
+
+    beforeEach(() => answer({}));
+
+    it('uses the guid, or the audio url where there is none', async () => {
+      expect(await ids(item('a', '<guid> one </guid>') + item('b') + item('c', '<guid> </guid>'))).toEqual([
+        '42|g:one',
+        '42|u:https://cdn.test/b.mp3',
+        '42|u:https://cdn.test/c.mp3',
+      ]);
+    });
+
+    it('uses the audio url for a guid the feed repeats', async () => {
+      expect(await ids(item('a', '<guid>1</guid>') + item('b', '<guid>1</guid>'))).toEqual([
+        '42|g:1',
+        '42|u:https://cdn.test/b.mp3',
+      ]);
+    });
+
+    it('keeps the same guid apart in two podcasts', async () => {
+      expect(await ids(item('a', '<guid>1</guid>'), '7')).not.toEqual(await ids(item('a', '<guid>1</guid>'), '8'));
+    });
+
+    it('does not change when a new episode is published', async () => {
+      const older = item('a', '<guid>1</guid>') + item('b');
+      const before = await ids(older);
+      expect((await ids(item('new', '<guid>2</guid>') + older)).slice(1)).toEqual(before);
+    });
+
+    it('hands over the original positions, counting items without audio', async () => {
+      await ids('<item><title>text only</title></item>' + item('a', '<guid>1</guid>'));
+      expect(migrate).toHaveBeenCalledOnceWith('42', [
+        { id: '42|g:1', audioUrl: 'https://cdn.test/a.mp3', legacyIndex: 1 },
+      ]);
+    });
   });
 
   it('falls back to the index when the feed is blocked', async () => {
@@ -95,7 +144,7 @@ describe('PodcastSearchService feed loading', () => {
     const episodes = await service.fetchEpisodes(podcast);
 
     expect(requested).toEqual([FEED_URL, indexUrl('episodes')]);
-    expect(episodes.map(e => e.id)).toEqual(['42-0', '42-1']);
+    expect(episodes.map(e => e.id)).toEqual(['42|g:a', '42|g:b']);
     expect(episodes[0]).toEqual(jasmine.objectContaining({
       title: 'From the index',
       description: 'About it',

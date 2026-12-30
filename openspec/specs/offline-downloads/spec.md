@@ -7,7 +7,7 @@ Lets users store episodes on the device to listen without a network connection, 
 ## Requirements
 
 ### Requirement: Download an episode
-Downloading an episode SHALL store its audio on the device while showing download progress from 0 to 100%. On success the episode SHALL be added to the downloads and the progress indicator SHALL disappear about 2 seconds later. On failure (the audio server cannot be reached or answers with a readable error, or the audio cannot be stored, for example when storage is full) the progress indicator SHALL disappear and the episode SHALL NOT be added, and an error message with a retry action SHALL be shown. Downloading SHALL NOT open or play the episode.
+Downloading an episode SHALL store its audio on the device while showing download progress from 0 to 100%. On success the episode SHALL be added to the downloads, also when another download has the same identity, and the progress indicator SHALL disappear about 2 seconds later. On failure (the audio server cannot be reached or answers with a readable error, or the audio cannot be stored, for example when storage is full) the progress indicator SHALL disappear and the episode SHALL NOT be added, and an error message with a retry action SHALL be shown. Downloading SHALL NOT open or play the episode.
 
 #### Scenario: Successful download
 - **WHEN** the user presses download on an episode
@@ -36,7 +36,7 @@ Where the offline worker is not running (such as on a first visit before it is r
 - **THEN** the progress rises to 100%, the audio is stored on the device and the episode appears under Downloads
 
 ### Requirement: Offline playback of stored audio
-Playing an episode whose audio is stored SHALL use the stored copy; other episodes SHALL stream from the network. Where the offline worker is running, any image from another site (including podcast and episode artwork) SHALL be kept on the device once loaded and served from there afterwards, without ever being refreshed.
+Playing an episode whose audio is stored SHALL use the stored copy; other episodes SHALL stream from the network. Where the offline worker is running, any image from another site (including podcast and episode artwork) SHALL be kept on the device once loaded and served from there afterwards. Readable error responses SHALL NOT be kept. A kept image whose status the app cannot read SHALL be refreshed in the background each time it is shown, so that a stored error does not stay.
 
 #### Scenario: Offline listening
 - **GIVEN** a downloaded episode

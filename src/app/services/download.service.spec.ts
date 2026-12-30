@@ -69,6 +69,17 @@ describe('DownloadService reconciliation', () => {
     expect(service.downloadedEpisodes().map(e => e.id)).toEqual([kept.id]);
   });
 
+  it('keeps audio whose feed URL is not normalized', async () => {
+    stored = [episode('spaced', 'https://CDN.test/my show.mp3')];
+    setup(['https://cdn.test/my%20show.mp3']);
+
+    const service = TestBed.inject(DownloadService);
+    await flush();
+
+    expect(deleted).toEqual([]);
+    expect(service.downloadedEpisodes().length).toBe(1);
+  });
+
   it('keeps everything when the cache still holds it all', async () => {
     setup([kept.audioUrl, orphan.audioUrl]);
 
@@ -149,6 +160,23 @@ describe('DownloadService without a service worker', () => {
 
     await service.deleteDownload(target);
     expect(await service.getPlaybackUrl(target)).toBe(target.audioUrl);
+  });
+
+  // Ids are feed positions: after a new release, the newest episode gets the
+  // id an older download was stored under.
+  it('lists and removes episodes that share an id separately', async () => {
+    const newer = { ...target, title: 'newer', audioUrl: 'https://cdn.test/newer.mp3' };
+    spyOn(window, 'fetch').and.callFake(async () => new Response('audio'));
+
+    await service.download(target);
+    await service.download(newer);
+    const listed = service.downloadedEpisodes();
+    expect(listed.map(e => e.audioUrl)).toEqual([newer.audioUrl, target.audioUrl]);
+    expect(listed[0].id).not.toBe(listed[1].id);
+    expect(putDownloadMeta).toHaveBeenCalledTimes(2);
+
+    await service.deleteDownload(newer);
+    expect(service.downloadedEpisodes()).toEqual([target]);
   });
 
   it('does not mark a failed download as downloaded', async () => {

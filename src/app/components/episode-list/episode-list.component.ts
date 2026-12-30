@@ -70,7 +70,8 @@ export class EpisodeListComponent implements OnInit {
   }
 
   openEpisode(episode: Episode): void {
-    this.router.navigate([episode.id], {
+    // Not as the first command: that one is split at slashes, and ids contain URLs.
+    this.router.navigate(['.', episode.id], {
       relativeTo: this.route,
       state: { episode, podcast: this.podcast() },
     });

@@ -109,7 +109,7 @@ The system SHALL read at most the first 50 items of a feed, or the 50 newest epi
 - **THEN** only episodes from the first 50 items are shown
 
 ### Requirement: Episode fields and fallbacks
-Each episode SHALL take title, description, duration (seconds, `HH:MM:SS`, or `MM:SS`), publication date and artwork from the item. It SHALL fall back to the podcast's artwork, to "Episode N" (N = the item's 1-based position in the feed) when the item has no title element, and to the current time for a missing date. An empty title element SHALL give an empty title.
+Each episode SHALL take title, description, duration (seconds, `HH:MM:SS`, or `MM:SS`), publication date and artwork from the item. It SHALL fall back to the podcast's artwork (also when the item's own artwork fails to load and the podcast is known), to "Episode N" (N = the item's 1-based position in the feed) when the item has no title element, and to the current time for a missing date. An empty title element SHALL give an empty title.
 
 #### Scenario: Missing title
 - **WHEN** the third item of a feed has no title element

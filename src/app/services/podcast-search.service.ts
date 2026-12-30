@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
+import { guidEpisodeId, urlEpisodeId } from '../models/episode-id';
 import { Podcast, Episode } from '../models/podcast.model';
+import { EpisodeMigrationService } from './episode-migration.service';
 
 interface ItunesResult {
   collectionId: number;
@@ -21,6 +23,7 @@ interface ItunesResponse {
 @Injectable({ providedIn: 'root' })
 export class PodcastSearchService {
   private http = inject(HttpClient);
+  private migration = inject(EpisodeMigrationService);
 
   search(term: string): Observable<Podcast[]> {
     const url = `https://itunes.apple.com/search?media=podcast&term=${encodeURIComponent(term)}&limit=20`;
@@ -42,19 +45,40 @@ export class PodcastSearchService {
 
   async fetchEpisodes(podcast: Podcast): Promise<Episode[]> {
     const items = await loadFeedItems(podcast.feedUrl);
-    return items.map((item, i) => ({
-      id: `${podcast.id}-${i}`,
+    // Counted before items without audio are dropped, as the former ids were.
+    const playable = items.map((item, legacyIndex) => ({ item, legacyIndex })).filter(({ item }) => item.audioUrl);
+    const ids = episodeIds(podcast.id, playable.map(({ item }) => item));
+
+    // Stored state has to be under the new ids before anyone looks it up.
+    await this.migration.migrate(
+      podcast.id,
+      playable.map(({ item, legacyIndex }, i) => ({ id: ids[i], audioUrl: item.audioUrl, legacyIndex })),
+    );
+
+    return playable.map(({ item, legacyIndex }, i) => ({
+      id: ids[i],
       podcastId: podcast.id,
       podcastTitle: podcast.title,
-      title: item.title ?? `Episode ${i + 1}`,
+      title: item.title ?? `Episode ${legacyIndex + 1}`,
       description: item.description,
       audioUrl: item.audioUrl,
       artworkUrl: item.artworkUrl || podcast.artworkUrl,
       duration: item.duration,
       pubDate: item.pubDate ?? new Date(),
       downloaded: false,
-    })).filter(e => e.audioUrl);
+    }));
   }
+}
+
+/** Stable ids for a feed's items. A guid the feed uses twice counts only once. */
+function episodeIds(podcastId: string, items: FeedItem[]): string[] {
+  const taken = new Set<string>();
+  return items.map(item => {
+    const byGuid = item.guid && guidEpisodeId(podcastId, item.guid);
+    const id = byGuid && !taken.has(byGuid) ? byGuid : urlEpisodeId(podcastId, item.audioUrl);
+    taken.add(id);
+    return id;
+  });
 }
 
 const MAX_EPISODES = 50;
@@ -63,6 +87,8 @@ const INDEX_TIMEOUT = 10000;
 
 /** One feed item, whichever source it came from. */
 interface FeedItem {
+  /** Trimmed; empty when the item has none. */
+  guid: string;
   /** Undefined when the item carries no title at all. */
   title: string | undefined;
   description: string;
@@ -92,6 +118,7 @@ async function loadFeedItems(feedUrl: string): Promise<FeedItem[]> {
   } catch {
     const { episodes } = await fetchFromIndex<{ episodes: IndexedEpisode[] }>('episodes', feedUrl);
     return episodes.slice(0, MAX_EPISODES).map(e => ({
+      guid: e.guid?.trim() ?? '',
       title: e.title?.trim(),
       description: e.description.trim(),
       audioUrl: e.audioUrl,
@@ -112,6 +139,7 @@ export async function loadFeedInfo(feedUrl: string): Promise<FeedInfo> {
 
 /** Shape of `/api/episodes`, see netlify/functions/podcast-index.mjs. */
 interface IndexedEpisode {
+  guid: string;
   title: string | null;
   description: string;
   audioUrl: string;
@@ -155,6 +183,7 @@ function parseRssItems(xml: string): FeedItem[] {
   return items.slice(0, MAX_EPISODES).map(item => {
     const pubDateStr = item.querySelector('pubDate')?.textContent ?? '';
     return {
+      guid: item.querySelector('guid')?.textContent?.trim() ?? '',
       title: item.querySelector('title')?.textContent?.trim(),
       description: item.querySelector('description')?.textContent?.trim() ?? '',
       audioUrl: item.querySelector('enclosure')?.getAttribute('url') ?? '',

@@ -7,7 +7,7 @@
   @if (player.episode(); as ep) {
     <div class="np-body">
       @if (ep.artworkUrl) {
-        <img class="np-artwork" [src]="ep.artworkUrl" [alt]="ep.podcastTitle" />
+        <img class="np-artwork" [src]="ep.artworkUrl" [appArtworkFallback]="podcastArtworkUrl()" [alt]="ep.podcastTitle" />
       }
       <div class="np-titles">
         <div class="np-podcast dim">{{ ep.podcastTitle }}</div>

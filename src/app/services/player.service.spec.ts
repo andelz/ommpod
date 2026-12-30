@@ -1,4 +1,4 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateLoader, provideTranslateService, TranslateNoOpLoader } from '@ngx-translate/core';
 import { Episode } from '../models/podcast.model';
@@ -96,23 +96,26 @@ describe('PlayerService time left', () => {
 describe('PlayerService switching episodes', () => {
   let player: PlayerService;
   let saveProgress: jasmine.Spy;
+  let markCompleted: jasmine.Spy;
   let resolveUrl: (url: string) => void;
+  const downloadedEpisodes = signal<Episode[]>([]);
 
   const episode = (id: string) => ({ id, title: id, audioUrl: `https://example.test/${id}.mp3` }) as Episode;
 
   beforeEach(() => {
     saveProgress = jasmine.createSpy('saveProgress');
+    markCompleted = jasmine.createSpy('markCompleted');
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
         provideTranslateService({ loader: provideTranslateLoader(TranslateNoOpLoader) }),
         {
           provide: DownloadService,
-          useValue: { getPlaybackUrl: () => new Promise<string>((r) => (resolveUrl = r)) },
+          useValue: { downloadedEpisodes, getPlaybackUrl: () => new Promise<string>((r) => (resolveUrl = r)) },
         },
         {
           provide: LibraryService,
-          useValue: { saveProgress, getProgress: () => Promise.resolve(0), markCompleted: () => {} },
+          useValue: { saveProgress, getProgress: () => Promise.resolve(0), markCompleted },
         },
       ],
     });
@@ -139,5 +142,21 @@ describe('PlayerService switching episodes', () => {
     resolveUrl('data:audio/mpeg;base64,');
     await loading;
     expect(player.episode()?.id).toBe('next');
+  });
+
+  it('follows the rename of a download that is already loaded', async () => {
+    const old = { ...episode('p1-0'), podcastId: 'p1' };
+    downloadedEpisodes.set([old]);
+    const loading = player.play(old);
+    resolveUrl('data:audio/mpeg;base64,');
+    await loading;
+    player.loading.set(false);
+
+    downloadedEpisodes.set([{ ...old, id: 'p1|g:a' }]);
+    TestBed.tick();
+    expect(player.episode()?.id).toBe('p1|g:a');
+
+    (player as unknown as { audio: HTMLAudioElement }).audio.dispatchEvent(new Event('ended'));
+    expect(markCompleted).toHaveBeenCalledWith('p1|g:a');
   });
 });

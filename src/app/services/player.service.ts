@@ -1,6 +1,7 @@
 import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ToastService } from 'omm-ui';
+import { isPositionId } from '../models/episode-id';
 import { Episode, PlayerState } from '../models/podcast.model';
 import { DownloadService } from './download.service';
 import { LibraryService } from './library.service';
@@ -97,6 +98,18 @@ export class PlayerService {
       if (ep) {
         this.updateMediaSessionMetadata(ep);
       }
+    });
+
+    // A download started before its podcast's ids were migrated: follow the
+    // rename, or its position would go on being saved under the old id.
+    effect(() => {
+      const ep = this.episode();
+      if (!ep || this.loading() || !isPositionId(ep.podcastId, ep.id)) return;
+      const renamed = this.downloadService.downloadedEpisodes()
+        .find(e => e.podcastId === ep.podcastId && e.audioUrl === ep.audioUrl && e.id !== ep.id);
+      if (!renamed || this.audioEpisodeId !== ep.id) return;
+      this.audioEpisodeId = renamed.id;
+      this.episode.set({ ...ep, id: renamed.id });
     });
   }
 

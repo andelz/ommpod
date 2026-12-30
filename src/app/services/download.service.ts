@@ -1,4 +1,5 @@
 import { Injectable, signal, inject } from '@angular/core';
+import { urlEpisodeId } from '../models/episode-id';
 import { Episode } from '../models/podcast.model';
 import { PersistenceService } from './persistence.service';
 import { StorageService } from './storage.service';
@@ -16,8 +17,21 @@ export class DownloadService {
   progress = signal<Record<string, number>>({});
   downloadedEpisodes = signal<Episode[]>([]);
 
+  private loaded: Promise<void>;
+
   constructor() {
-    this.init();
+    this.loaded = this.init();
+  }
+
+  /** Follows episode ids that were renamed in storage. */
+  async applyIdMap(map: Map<string, string>): Promise<void> {
+    // The initial read may still hold the old ids.
+    await this.loaded;
+    if (map.size === 0) return;
+    this.downloadedEpisodes.update(list => {
+      const renamed = list.map(e => ({ ...e, id: map.get(e.id) ?? e.id }));
+      return renamed.filter((e, i) => renamed.findIndex(other => other.id === e.id) === i);
+    });
   }
 
   private async init(): Promise<void> {
@@ -44,10 +58,12 @@ export class DownloadService {
     }
 
     const cached = new Set(urls);
-    const orphans = episodes.filter(e => !cached.has(e.audioUrl));
+    // The cache lists normalized URLs; feeds may contain spaces or capitals.
+    const isStored = (e: Episode) => cached.has(normalizeUrl(e.audioUrl));
+    const orphans = episodes.filter(e => !isStored(e));
     if (orphans.length === 0) return;
 
-    this.downloadedEpisodes.set(episodes.filter(e => cached.has(e.audioUrl)));
+    this.downloadedEpisodes.set(episodes.filter(isStored));
     await Promise.all(orphans.map(e => this.persistence.deleteDownloadMeta(e.id)));
   }
 
@@ -60,7 +76,7 @@ export class DownloadService {
 
   async isDownloaded(episode: Episode): Promise<boolean> {
     const urls = await this.listDownloadedUrls();
-    return urls.includes(episode.audioUrl);
+    return urls.includes(normalizeUrl(episode.audioUrl));
   }
 
   /**
@@ -158,7 +174,7 @@ export class DownloadService {
     if ('caches' in window) {
       await (await caches.open(AUDIO_CACHE)).delete(episode.audioUrl);
     }
-    await this.removeMeta(episode.id);
+    await this.removeMeta(episode.audioUrl);
   }
 
   async listDownloadedUrls(): Promise<string[]> {
@@ -189,13 +205,29 @@ export class DownloadService {
 
   private async addMeta(episode: Episode): Promise<void> {
     const list = this.downloadedEpisodes();
-    if (list.some(e => e.id === episode.id)) return;
-    this.downloadedEpisodes.set([episode, ...list]);
-    await this.persistence.putDownloadMeta(episode);
+    if (list.some(e => e.audioUrl === episode.audioUrl)) return;
+    // A publisher can swap an episode's audio, and records of podcasts that
+    // have not been loaded since the upgrade still carry position-based ids.
+    // Two audio files must not share one record.
+    const record = list.some(e => e.id === episode.id)
+      ? { ...episode, id: urlEpisodeId(episode.podcastId, episode.audioUrl) }
+      : episode;
+    this.downloadedEpisodes.set([record, ...list]);
+    await this.persistence.putDownloadMeta(record);
   }
 
-  private async removeMeta(episodeId: string): Promise<void> {
-    this.downloadedEpisodes.set(this.downloadedEpisodes().filter(e => e.id !== episodeId));
-    await this.persistence.deleteDownloadMeta(episodeId);
+  /** By audio URL: the id may meanwhile belong to a different episode. */
+  private async removeMeta(audioUrl: string): Promise<void> {
+    const removed = this.downloadedEpisodes().filter(e => e.audioUrl === audioUrl);
+    this.downloadedEpisodes.update(list => list.filter(e => e.audioUrl !== audioUrl));
+    await Promise.all(removed.map(e => this.persistence.deleteDownloadMeta(e.id)));
+  }
+}
+
+function normalizeUrl(url: string): string {
+  try {
+    return new URL(url, location.href).href;
+  } catch {
+    return url;
   }
 }

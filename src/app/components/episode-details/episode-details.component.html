@@ -7,7 +7,7 @@
     <div class="pod-scroll body">
       <div class="summary">
         @if (artworkUrl()) {
-          <img class="artwork" [src]="artworkUrl()" alt="" />
+          <img class="artwork" [src]="artworkUrl()" [appArtworkFallback]="podcast()?.artworkUrl" alt="" />
         }
         <div class="info">
           <span class="muted">

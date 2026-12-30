@@ -58,13 +58,18 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 - The stored home list embeds old IDs and old episode objects. Clearing it once is simpler than rewriting it, and it costs one loading state (home-feed spec, "First visit after the upgrade").
 
 ### Update in-memory copies after migration
-- The migration step returns an old-to-new ID map.
-- `LibraryService` renames matching entries in `completedEpisodes`, and `DownloadService` renames matching entries in `downloadedEpisodes`.
-- Both services expose a small `applyIdMap(map)` method, so the migration step needs no knowledge of their internals.
+- The migration step returns two old-to-new ID maps: one for progress and completion, one for downloads. Downloads are matched by audio URL, so the same old ID can stand for a different episode there, and one shared map would mix them up.
+- `LibraryService` renames matching entries in `completedEpisodes` and in its live `progress`, and `DownloadService` renames matching entries in `downloadedEpisodes`.
+- Both services expose a small `applyIdMap(map)` method, so the migration step needs no knowledge of their internals. It waits for the service's initial read from storage, which may still return old IDs.
+- `PlayerService` follows the rename when a download is already loaded, so its position is not saved under the old ID again.
 
-### Home reads progress after the feed load as well
-- `HomeComponent.loadData()` keeps its immediate read, so a stored list shows progress during the refresh, and reads `getAllProgress()` again after `feed.loadFeed()` resolves.
-- This covers the first visit after the upgrade, where the carry-over happens during the load.
+### Home shows live progress and waits for the library
+- Home no longer reads progress itself: its tiles follow `LibraryService.progress`, so renaming that signal's entries covers the first visit after the upgrade. The second read planned here originally is not needed.
+- `FeedService.loadFeed()` waits for the library's initial read. Without that, an app start on home could find no subscriptions yet and stay empty; the slower database upgrade made this likely.
+
+### Episode IDs in page URLs
+- IDs now often contain a URL. The episode list navigates with `['.', id]`, because the router splits the first command at slashes.
+- `ngsw-config.json` sets `navigationUrls`: Angular's default does not treat paths containing dots as pages, so reloading a details page offline would fail.
 
 ## Risks / Trade-offs
 
@@ -72,7 +77,9 @@ See proposal.md (Why). Facts in the current code that shape the approach:
 - [A podcast published between its last pre-upgrade view and its first post-upgrade load] → its carried-over state lands on the positions shown now, which is the same mis-attribution the old app would show. Accepted, and stated in the listening-progress spec.
 - [A podcast ID ends up containing `-<digits>` and prefixes another podcast's ID] → detection matches exactly `${podcastId}-\d+` per podcast, and iTunes IDs are digits only. A collision would need `feed-<hash>` IDs that differ only in a numeric suffix, which the fixed-length hash rules out. A unit test covers this.
 - [The migration fails part-way] → the single transaction aborts as a whole, no marker is written, and it retries on the next load.
-- [Home briefly shows no progress for a not-yet-migrated podcast during a refresh] → the second progress read after `loadFeed()` corrects it within the same visit.
+- [Home briefly shows no progress for a not-yet-migrated podcast during a refresh] → the renamed live progress corrects it within the same visit.
+- [A details page open during the upgrade keeps the old ID from the browser history] → progress made from that page is stored under the old ID and not shown elsewhere. Accepted: it ends when the page is left.
+- [A feed answers with no episodes] → the carry-over waits for the next load that has some, instead of dropping the stored state.
 
 ## Migration Plan
 

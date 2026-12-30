@@ -1,9 +1,15 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
 import { openDB, IDBPDatabase } from 'idb';
+import { isPositionId, urlEpisodeId } from '../models/episode-id';
 import { Podcast, Episode } from '../models/podcast.model';
 
-const DB_NAME = 'pod-db';
-const DB_VERSION = 2;
+/** Replaced in tests, so that they don't share a database. */
+export const DB_NAME = new InjectionToken<string>('DB_NAME', {
+  providedIn: 'root',
+  factory: () => 'pod-db',
+});
+/** Builds that know a lower version cannot open the database any more. */
+const DB_VERSION = 3;
 
 interface ProgressEntry {
   episodeId: string;
@@ -14,6 +20,22 @@ interface ProgressEntry {
 interface CompletedEntry {
   episodeId: string;
   completedAt: number;
+}
+
+/** An episode's stable id, with the feed position its id was built from before. */
+export interface FeedPosition {
+  id: string;
+  audioUrl: string;
+  legacyIndex: number;
+}
+
+/**
+ * Old to new episode ids. Downloads have their own map: they are matched by
+ * audio URL, so the same old id can stand for a different episode there.
+ */
+export interface EpisodeIdMaps {
+  state: Map<string, string>;
+  downloads: Map<string, string>;
 }
 
 export interface FeedCacheRecord {
@@ -28,8 +50,8 @@ export class PersistenceService {
   private db: Promise<IDBPDatabase>;
 
   constructor() {
-    this.db = openDB(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+    this.db = openDB(inject(DB_NAME), DB_VERSION, {
+      upgrade(db, oldVersion, _newVersion, tx) {
         if (!db.objectStoreNames.contains('subscriptions')) {
           db.createObjectStore('subscriptions', { keyPath: 'id' });
         }
@@ -44,6 +66,13 @@ export class PersistenceService {
         }
         if (!db.objectStoreNames.contains('feed-cache')) {
           db.createObjectStore('feed-cache', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('migrations')) {
+          db.createObjectStore('migrations', { keyPath: 'podcastId' });
+        }
+        // The stored home list embeds position-based episode ids.
+        if (oldVersion < 3) {
+          void tx.objectStore('feed-cache').clear();
         }
       },
     });
@@ -144,6 +173,63 @@ export class PersistenceService {
 
   async deleteDownloadMeta(episodeId: string): Promise<void> {
     await (await this.db).delete('downloads', episodeId);
+  }
+
+  // ── Episode id migration ──
+
+  /**
+   * Moves a podcast's records from position-based to stable episode ids, in one
+   * transaction and only once: repeating it after the next release would attach
+   * them to the wrong episodes. Returns what was renamed.
+   */
+  async migrateEpisodeIds(podcastId: string, episodes: FeedPosition[]): Promise<EpisodeIdMaps> {
+    const maps: EpisodeIdMaps = { state: new Map(), downloads: new Map() };
+    const tx = (await this.db).transaction(['progress', 'completed', 'downloads', 'migrations'], 'readwrite');
+    try {
+      if (await tx.objectStore('migrations').get(podcastId)) {
+        await tx.done;
+        return maps;
+      }
+
+      const idByPosition = new Map(episodes.map(e => [`${podcastId}-${e.legacyIndex}`, e.id]));
+      for (const name of ['progress', 'completed'] as const) {
+        const store = tx.objectStore(name);
+        const keys = (await store.getAllKeys()) as string[];
+        for (const oldId of keys.filter(key => isPositionId(podcastId, key))) {
+          const newId = idByPosition.get(oldId);
+          // A record already stored under the stable id is the newer one.
+          if (newId && !keys.includes(newId)) {
+            await store.put({ ...(await store.get(oldId)), episodeId: newId });
+            maps.state.set(oldId, newId);
+          }
+          await store.delete(oldId);
+        }
+      }
+
+      const downloads = tx.objectStore('downloads');
+      for (const record of (await downloads.getAll()) as Episode[]) {
+        if (record.podcastId !== podcastId) continue;
+        const newId =
+          episodes.find(e => e.audioUrl === record.audioUrl)?.id ??
+          (isPositionId(podcastId, record.id) ? urlEpisodeId(podcastId, record.audioUrl) : record.id);
+        if (newId === record.id) continue;
+        await downloads.delete(record.id);
+        await downloads.put({ ...record, id: newId });
+        maps.downloads.set(record.id, newId);
+      }
+
+      await tx.objectStore('migrations').put({ podcastId, migratedAt: Date.now() });
+      await tx.done;
+      return maps;
+    } catch (err) {
+      try {
+        tx.abort();
+      } catch {
+        // Already aborted by the request that failed.
+      }
+      await tx.done.catch(() => {});
+      throw err;
+    }
   }
 
   // ── Feed cache ──

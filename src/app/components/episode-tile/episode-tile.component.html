@@ -1,6 +1,6 @@
 <div class="tile-art">
   @if (artworkUrl()) {
-    <img [src]="artworkUrl()" alt="" loading="lazy" />
+    <img [src]="artworkUrl()" [appArtworkFallback]="fallbackArtworkUrl()" alt="" loading="lazy" />
   } @else {
     <div class="tile-art-placeholder"></div>
   }
